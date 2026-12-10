@@ -30,4 +30,7 @@ The free engine scores topic matches, explicit keyword matches, freshness, near-
 - Public source requests refresh at most once per source every 15 minutes. Private ingestion is bounded to 100 items/request, 512 KB/request, and 3,000 items/account/day (best-effort quota; concurrent deliveries may overlap).
 - No billing service, paid model, advertising analytics, email sender, or push subscription is enabled.
 - Private imports and brief history persist until user deletion; public rows are pruned after the retention windows in the refresh job.
-- Future work: official OAuth if providers expose suitable free access, a reviewed store extension, and a provider-independent identity adapter for non-Sites deployments.
+- Official Luma MCP OAuth is implemented with PKCE/CIMD and AES-GCM per-user token storage. `LUMA_TOKEN_KEY` lives only in runtime secrets. OAuth state expires after 15 minutes and is single-use, owner-bound, and checked against an HttpOnly nonce cookie. Client metadata contains no secrets. Only provider-declared read-only tools pass the bridge; write verbs are rejected even if mislabeled.
+- Derived event history is keyed by owner and stable event identity. Newer explicit evidence wins. Ranking can use learned topics/cities, while the user can disable or erase learning. Invitations/cancellations have zero positive weight, and attendance remains a separate field.
+- Collection run IDs support normal retries without duplicate imports. Producer coverage is recorded as a claim. Agent consumption receipts explicitly leave notification delivery unverified.
+- Future work: verified personal RSVP support if Luma exposes it, a reviewed store extension, and a provider-independent identity adapter for non-Sites deployments.

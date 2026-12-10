@@ -18,7 +18,9 @@ The unpacked companion has functional automated checks but is not Chrome Web Sto
 
 ## Grok and other agents: inbound HTTP
 
-Grok's consumer chat does not automatically call arbitrary webhooks. An agent workflow that supports HTTP can send findings. Alternatively, ask Grok for the JSON format below and paste it into **Connections → Import findings**. Daybreak never calls a paid Grok or OpenAI API.
+Grok supports custom remote MCP connectors with configurable headers in Settings → Connect Apps → Add a custom connector. Set the server URL to your Daybreak `/mcp` and `Authorization` to `Bearer <ingest key>` in the connector's secure header settings. This grants private submission access; an ingest key cannot read the user's brief. Connectors require user authorization. The [official Grok Bot X plugin](https://help.x.com/en/using-x/about-bot) can read timelines and trends, but availability, Bot subscriptions, and API credits depend on Grok. Do not purchase a plan just to test this integration without the user's permission.
+
+An HTTP-capable agent can also POST findings. JSON paste remains a manual fallback, not an unattended workflow. Daybreak never calls a paid Grok or OpenAI API. See [the full producer/consumer contract](../public/agent-guide.md).
 
 ```
 POST https://YOUR-SITE/api/ingest
@@ -44,7 +46,17 @@ Content-Type: application/json
 
 The example URL is a schema illustration, not seeded product data. Replace it with an actual source. `kind` is `post`, `article`, or `event`. Events require `start_at` and optionally `end_at` and `location`. Dates use ISO 8601 with a timezone. Maximum 100 items/request, 512 KB/request, 3,000 submitted items/day/account. Same-owner duplicate URLs update the existing item. No arbitrary URL is fetched during import. Imported HTML is stripped, and all text is rendered as text.
 
-The response reports `accepted` and `unique`. A 401 means the key expired, was revoked, or has the wrong scope. A 429 means the daily limit was reached. Do not retry an import blindly; repeating the same URLs is idempotent for stored items but still counts against submission limits.
+The response reports `accepted` and `unique`. Optional `run_id` makes a repeated batch return the original receipt with `replayed: true` without another ordinary import. `collected_at` and `coverage` record the producer's actual collection time and limitations. A 401 means the key expired, was revoked, or has the wrong scope. A 429 means the daily limit was reached. Without a run ID, repeating URLs updates stored items but still counts against submission limits. Producer names are claims, not cryptographic proof of Grok/X identity.
+
+## Personal Luma and Gmail activity
+
+Luma now offers [free personal MCP access](https://help.luma.com/p/mcp). In Daybreak Connections, choose **Connect Luma** and authorize the official consent screen. This uses OAuth Client ID Metadata Documents with PKCE, expiring single-use state, a browser nonce, and encrypted server-side token storage. The caller must be the same signed-in Daybreak user who began authorization. Luma grants its documented account access; Daybreak exposes only tools that the provider marks read-only and rejects write verbs.
+
+The agent first calls `get_daybreak_luma_tools`, then calls `read_daybreak_luma` with a returned tool name and schema-conforming `arguments_json`. This discovers real provider capabilities instead of guessing API names. Personal history is normalized through `import_daybreak_event_history`; relevant public discoveries use `submit_daybreak_findings`. Authorization alone does not mean that history has been synchronized. A personal self-registration endpoint is not verified or implemented. Review and register on the original event page; no paid tickets or host management actions are performed.
+
+For Gmail, the user's ChatGPT agent reads authorized Luma status emails using the connected Gmail app and imports only derived event metadata. The website does not itself receive Gmail credentials or pull arbitrary mailbox content. Use the selected account, deduplicate by event, preserve latest explicit status, and include evidence links. Invitations and cancelled registrations add no preference weight; registration does not prove attendance. Preference learning is opt-out, private to the user, exportable, and clearable. New Luma records can use the same canonical event URL to reconcile Gmail evidence.
+
+`POST /api/event-history` accepts the same history payload with an ingest key. `GET /api/event-history` requires a read key or signed-in identity. Same-origin browser actions can clear history or disconnect Luma. Agent reads return a `receipt` and are displayed in Connections; they do not assert that a push notification was delivered.
 
 ## Dot / ChatGPT: native Site MCP plugin
 

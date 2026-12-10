@@ -1602,3 +1602,21 @@ select {
     scroll-behavior: auto !important;
   }
 }
+/* Personal connections remain ordinary, readable settings. */
+.personal-connections { display: contents; }
+.connection-status-row { display:flex; justify-content:space-between; gap:20px; padding:14px 0; border-bottom:1px solid var(--border, #e7e7e7); font-size:14px; }
+.connection-status-row span { text-align:right; color:var(--muted, #666); }
+.connection-guide { margin:18px 0; }
+.connection-guide summary { cursor:pointer; font-size:14px; font-weight:500; }
+.connection-guide p { margin-top:14px; }
+.personal-event-list { max-height:440px; overflow:auto; }
+.personal-event { display:flex; gap:20px; align-items:start; justify-content:space-between; padding:16px 0; border-bottom:1px solid var(--border, #e7e7e7); }
+.personal-event p { margin:6px 0; }
+.personal-event .text-button { flex:none; }
+.registered-events { margin:0 0 28px; padding:20px 0; border-block:1px solid var(--border, #e7e7e7); }
+.registered-events h3 { margin:0 0 14px; font-size:15px; }
+.registered-events>div { display:flex; justify-content:space-between; gap:20px; margin-top:10px; font-size:14px; }
+.registered-events>div>span:last-child { flex:none; }
+.learning-toggle { display:flex; align-items:flex-start; gap:10px; font-size:14px; margin:20px 0; cursor:pointer; }
+.learning-toggle input { width:16px; height:16px; margin-top:3px; accent-color:#222; }
+@media(max-width:600px) { .connection-status-row,.registered-events>div { flex-direction:column; gap:6px; } .connection-status-row span { text-align:left; } }

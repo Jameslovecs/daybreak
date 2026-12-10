@@ -29,6 +29,7 @@ export interface Preferences {
   limit: number;
   sources: string[];
   muted: string[];
+  learn_from_history?: boolean;
 }
 export interface Source {
   id: string;
@@ -56,6 +57,7 @@ export const DEFAULTS: Preferences = {
   limit: 8,
   sources: ["hn", "huggingface", "luma-sf", "luma-bond"],
   muted: [],
+  learn_from_history: true,
 };
 export const SOURCES: Source[] = [
   {
@@ -88,6 +90,14 @@ export const SOURCES: Source[] = [
     url: "https://luma.com/genai-sf",
     city: "sf",
     description: "AI founder meetups, demos, and community events.",
+  },
+  {
+    id: "luma-seattle",
+    name: "Luma · Seattle",
+    type: "luma",
+    url: "https://luma.com/seattle",
+    city: "seattle",
+    description: "Developer gatherings, AI meetups, and startup events in Seattle.",
   },
   {
     id: "luma-nyc",

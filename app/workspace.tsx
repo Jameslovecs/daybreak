@@ -38,6 +38,8 @@ import {
 } from "lucide-react";
 import { DEFAULTS, TOPICS, type Item, type Preferences } from "@/lib/types";
 import { rank, selectBrief, markdown, calendar } from "@/lib/engine";
+import { PersonalConnections, RegisteredEvents } from "./personal-connections";
+import type { LearnedProfile, EventHistory } from "@/lib/personal";
 type Tab =
   | "today"
   | "events"
@@ -66,6 +68,10 @@ interface Workspace {
   user: { id: string; email: string } | null;
   imports: { id: string; agent: string; count: number; created_at: string }[];
   generated_at: string;
+  profile: LearnedProfile;
+  event_history: EventHistory[];
+  connections: any[];
+  agent_reads: any[];
 }
 const KEY = "daybreak-v1";
 const ZH: Record<string, string> = {
@@ -161,6 +167,9 @@ export default function Daybreak() {
   }
   useEffect(() => {
     load(true);
+    const lumaStatus=new URLSearchParams(location.search).get("luma");
+    if(lumaStatus==="connected")setToast("Luma authorized. Your agent can now read your events.");
+    if(lumaStatus==="failed")setError("Luma authorization did not complete. Try Connect Luma again.");
     const syncTab = () => {
       const h = location.hash.slice(1) || "today";
       if (
@@ -303,6 +312,7 @@ export default function Daybreak() {
         new Set(
           feedback.filter((f) => f.action === "hidden").map((f) => f.item_id),
         ),
+        Date.now(), data?.profile, data?.event_history,
       ),
     [data, prefs, feedback],
   );
@@ -372,6 +382,8 @@ export default function Daybreak() {
     (i.source_id.startsWith("agent:") ? i.source_id.slice(6) : i.author);
   const reason = (i: Item) => {
     const r = i.reasons?.[0];
+    if(r?.startsWith("history-city:"))return t("Near your previous registrations: ","与你过去报名的活动在同一地区：")+({sf:"San Francisco",seattle:"Seattle",nyc:"New York",london:"London"}[r.slice(13)]||r.slice(13));
+    if(r?.startsWith("history:"))return t("Based on your registrations: ","根据你的报名记录：")+(zh?ZH[r.slice(8)]||r.slice(8):r.slice(8));
     if (r?.startsWith("topic:"))
       return (
         t("Matches your interest in ", "与你的兴趣相关：") +
@@ -830,6 +842,7 @@ export default function Daybreak() {
                       </button>
                     </div>
                   )}
+                  {tab!=="saved"&&!archive&&<RegisteredEvents events={data?.event_history||[]} zh={zh}/>}
                   <div className="reading-layout">
                     <section className="reading-column">
                       <div className="section-toolbar">
@@ -1067,11 +1080,12 @@ export default function Daybreak() {
                     </div>
                   )}
                   <div className="integration-list">
+                    <PersonalConnections data={data} zh={zh} onReload={()=>load()} onError={setError}/>
                     <section className="integration-card">
                       <div className="integration-header">
                         <div className="integration-logo x-logo">𝕏</div>
                         <div>
-                          <h2>{t("X & Luma", "X 与 Luma")}</h2>
+                          <h2>{t("X browser companion", "X 浏览器伴侣")}</h2>
                           <p>
                             {t("Read-only browser companion", "只读浏览器伴侣")}
                           </p>
@@ -1150,14 +1164,15 @@ export default function Daybreak() {
                       </div>
                       <p>
                         {t(
-                          "Your agent can POST findings to Daybreak. Grok chat does not automatically send webhooks: use an API-capable workflow or import its JSON result. Daybreak calls no paid models.",
-                          "智能体可通过 POST 投递信息。Grok 聊天不会自动发送 webhook，请使用 API 工作流或导入 JSON。Daybreak 不调用付费模型。",
+                          "Grok Bot’s official X plugin can read your timeline and trends. Connect X there, then let an HTTP-capable agent send collections to Daybreak. Each collection records its time and coverage. This does not connect your Grok account automatically.",
+                          "Grok Bot 官方 X 插件可读取时间线与趋势。在 Grok 中连接 X 后，让支持 HTTP 的智能体向 Daybreak 投递采集结果。每次记录时间和覆盖范围；这不会自动连接你的 Grok 账号。",
                         )}
                       </p>
                       <div className="endpoint">
                         <code>POST /api/ingest</code>
                         <span>Bearer · ingest key</span>
                       </div>
+                      <p className="small muted"><a href="/agent-guide.md" target="_blank" rel="noreferrer">{t("Agent setup & automatic collection instructions", "智能体接入与自动采集说明")}</a> · <a href="https://help.x.com/en/using-x/about-bot" target="_blank" rel="noreferrer">{t("Official Grok / X connection", "Grok / X 官方接入")}</a></p>
                       <div className="button-row">
                         <button
                           className="button"
@@ -1410,6 +1425,7 @@ export default function Daybreak() {
                           )}
                         </p>
                         {topicPicker}
+                        <label className="learning-toggle"><input type="checkbox" checked={prefs.learn_from_history!==false} onChange={e=>savePrefs({...prefs,learn_from_history:e.target.checked})}/><span>{t("Learn interests and locations from my registration history", "从我的报名历史学习兴趣和活动地区")}</span></label>
                         <label className="field">
                           {t(
                             "People, companies, or keywords",
@@ -1953,6 +1969,7 @@ export default function Daybreak() {
                 <div className="city-options">
                   {[
                     ["sf", "San Francisco / Bay Area"],
+                    ["seattle", "Seattle / Bellevue"],
                     ["nyc", "New York"],
                     ["london", "London"],
                     ["all", t("All cities", "所有城市")],
@@ -1977,6 +1994,7 @@ export default function Daybreak() {
                                       "luma-bond",
                                       "luma-nyc",
                                       "luma-london",
+                                      "luma-seattle",
                                     ]
                                   : ["luma-" + id]),
                             ],

@@ -5,8 +5,8 @@ Verified on 2026-12-10. This file distinguishes completed checks from connection
 ## Completed
 
 - TypeScript typecheck and production build.
-- 17 automated tests: ranking/filtering/deduplication, category/source diversity, RSS parsing, Luma public-address handling, safe links, ICS escaping/folding, companion scheduling, cleanup, failure state, and secure transport.
-- 30 local API integration checks: database, anonymous access, spoofed-header rejection, authentication, token scope separation, private ingestion, duplicate updates, anonymous isolation, unsafe input rejection, saves, same-origin checks, snapshots, revocation, export, and deletion.
+- 24 automated tests: ranking/filtering/deduplication, category/source diversity, RSS parsing, Luma public-address handling, safe links, ICS escaping/folding, companion behavior, learning weights and opt-out, tracking-link removal, Luma read-only enforcement, and OAuth state rejection.
+- 44 local API integration checks: original authentication/scope/isolation tests plus private event history, cancellation precedence, collection retry receipts, disconnected Luma errors, and agent consumption receipts distinct from delivery.
 - Browser UI: live public content, saved-item workflow, English/Chinese navigation and settings.
 - First public deployment succeeded; anonymous health and workspace endpoints responded successfully.
 - Live public RSS worked in production. Luma cloud requests returned HTTP 429, so a protected GitHub Actions collector was added instead of concealing the failure.
@@ -30,11 +30,17 @@ The collector key is stored only in Sites runtime secrets and GitHub Actions sec
 ## Not represented as tested
 
 - An end-to-end sync from the user's authenticated X account. This requires installing the companion and the user's Chrome login; tests cover the adapter logic and real ingest endpoint, not provider login or every X layout.
-- The user's private Luma invitations/recommendation feed. This version uses public calendars, including browser-selected public calendars.
+- A completed user Luma OAuth grant or provider tool read. OAuth/PKCE and the read-only bridge are implemented; these remain account-dependent acceptance tests until an actual grant and read succeed.
 - A Dot notification at a future scheduled time. Plugin availability and a saved schedule do not prove future delivery.
 - Chrome Web Store approval. The companion is an inspectable unpacked extension.
 
 No paid model calls or paid service subscriptions were enabled.
+
+## Personal connections revision
+
+- Official Luma OAuth metadata was verified against `api.luma.com`; the provider advertises CIMD, PKCE S256, personal account authorization, and refresh tokens.
+- The user's Grok UI exposed Add MCP Server with custom headers. Bot access showed a Premium offer; no upgrade was enabled. An open connector form is not proof of a completed connection.
+- Derived Gmail evidence, scheduled agent consumption, and real Grok collection results are verified separately from the synthetic integration tests. No private email contents or event history are committed to this public repository.
 
 ## Interface revision, 2026-12-10
 

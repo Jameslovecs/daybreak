@@ -135,6 +135,27 @@ check(
 const privateItems = (await req("workspace", { auth: true })).data.items.filter(
   (i) => i.url === payload.items[0].url,
 );
+const evidence={provider:"gmail",account_label:"Synthetic test",events:[{event_key:"synthetic-event",title:"Seattle AI agents meetup",url:"https://luma.com/test-event?pk=discard",status:"confirmed",observed_at:"2026-12-01T00:00:00Z",location:"Seattle"}]};
+check((await req("event-history",{method:"POST",token:read.data.token,value:evidence})).status,401,"read key cannot alter learned preferences");
+check((await req("event-history",{method:"POST",token:write.data.token,value:evidence})).data.distinct_events,1,"event evidence imported privately");
+check((await req("event-history",{token:read.data.token})).data.profile.signals,1,"registration creates a preference signal");
+check((await req("event-history",{token:read.data.token})).data.event_history[0].url,"https://luma.com/test-event","ticket tracking parameter removed");
+await req("event-history",{method:"POST",token:write.data.token,value:{...evidence,events:[{...evidence.events[0],status:"cancelled",observed_at:"2026-12-05T00:00:00Z"}]}});
+await req("event-history",{method:"POST",token:write.data.token,value:evidence});
+const personal=(await req("event-history",{token:read.data.token})).data;
+check(personal.event_history.length,1,"event status updates are deduplicated");
+check(personal.event_history[0].status,"cancelled","older confirmation cannot overwrite cancellation");
+check(personal.profile.signals,0,"cancelled registration removes preference weight");
+check((await req("workspace")).data.event_history.length,0,"anonymous workspace cannot read event history");
+check((await req("event-history")).status,401,"event evidence endpoint requires authentication");
+check((await req("luma/connect",{method:"POST",value:{}})).status,401,"Luma authorization requires signed-in identity");
+check((await req("luma/tools",{token:read.data.token})).status,409,"disconnected Luma reports missing connection");
+const batch={...payload,run_id:"synthetic-retry",coverage:"Synthetic integration fixture"};
+await req("ingest",{method:"POST",token:write.data.token,value:batch});
+check((await req("ingest",{method:"POST",token:write.data.token,value:batch})).data.replayed,true,"collection retry returns original receipt");
+const consumed=await req("brief",{token:read.data.token});
+check(consumed.data.receipt.status,"consumed","brief consumption records an agent receipt");
+check(consumed.data.receipt.delivery_status,"unverified","consumption is not claimed as notification delivery");
 check(privateItems.length, 1, "duplicate URLs stored once");
 check(
   (await req("workspace")).data.items.some(

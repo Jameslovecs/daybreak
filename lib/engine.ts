@@ -1,8 +1,9 @@
 import type { Item, Preferences } from "./types.ts";
+import type { LearnedProfile, EventHistory } from "./personal.ts";
 
 const patterns: Record<string, RegExp> = {
   "AI agents":
-    /\bagents?\b|agentic|\bmcp\b|grok|claude|chatgpt|codex|人工智能|智能体/i,
+    /\bagents?\b|agentic|\bmcp\w*\b|grok|claude|chatgpt|codex|人工智能|智能体/i,
   Startups:
     /startup|founder|fundrais|venture|pitch|launch|investor|entrepreneur|创业|融资/i,
   Research:
@@ -66,13 +67,18 @@ export function rank(
   prefs: Preferences,
   hidden: Set<string> = new Set(),
   now = Date.now(),
+  profile?: LearnedProfile,
+  history: EventHistory[] = [],
 ): Item[] {
   const out: Item[] = [];
   const seen = new Set<string>();
   for (const item of items) {
     if (hidden.has(item.id)) continue;
-    if (item.owner === "public" && !prefs.sources.includes(item.source_id))
+    const learned = prefs.learn_from_history !== false ? profile : undefined;
+    if (item.owner === "public" && !prefs.sources.includes(item.source_id) &&
+      !(item.source_id.startsWith("luma-") && learned?.cities.some(c => c.weight >= 3 && item.source_id === `luma-${c.name}`)))
       continue;
+    if (history.some(e => e.url && canonicalUrl(e.url) === canonicalUrl(item.url) && ["confirmed","cancelled"].includes(e.status))) continue;
     const text = `${item.title} ${item.summary} ${item.author}`;
     if (
       prefs.muted.some(
@@ -102,9 +108,16 @@ export function rank(
     ];
     let score =
       matches.length * 15 + keywords.length * 55 + Math.max(0, 12 - age / 24);
+    const interests = learned?.topics.filter(t => topics.includes(t.name)) || [];
+    for (const interest of interests) score += Math.min(18, interest.weight * 2);
+    if (interests.length) reasons.unshift(`history:${interests[0].name}`);
     if (item.kind === "event") {
       // Do not turn a broad city calendar into a list of unrelated social events.
-      if (!matches.length && !keywords.length) continue;
+      if (!matches.length && !keywords.length && !interests.length) continue;
+      const local = `${item.location} ${item.title}`;
+      const cities: Record<string, RegExp> = { seattle: /seattle|bellevue|redmond/i, sf: /san francisco|bay area|palo alto|mountain view|san jose/i, nyc: /new york|brooklyn|manhattan/i, london: /london/i };
+      const matchedCity = learned?.cities.find(c => cities[c.name]?.test(local));
+      if (matchedCity) { score += Math.min(22, matchedCity.weight * 3); reasons.unshift(`history-city:${matchedCity.name}`); }
       const hours = (Date.parse(item.start_at!) - now) / 3600000;
       score += Math.max(0, 15 - hours / 24);
       if (hours < 72) {

@@ -1,6 +1,6 @@
 # Daybreak
 
-Your daily briefing workspace for live public RSS, Luma events, personal X posts via a browser companion, and findings from external agents.
+Your daily briefing inbox for live sources, private Luma registration history, X posts, and findings from external agents. ChatGPT/Dot can consume the brief and report directly in chat.
 
 **Live:** https://daybreak-brief.jamesbonds520.chatgpt.site
 
@@ -8,7 +8,10 @@ English by default, Chinese interface option. No subscription, API key, or sign-
 
 ## What works
 
-- Live Hacker News (with search fallback) and Hugging Face feeds, plus Luma calendars for SF, Bond AI Bay Area, New York, and London.
+- Live Hacker News (with search fallback) and Hugging Face feeds, plus Luma calendars for SF, Bond AI Bay Area, Seattle, New York, and London.
+- Private event history from authorized Gmail/Luma agents. Latest status wins; cancellations and invitations do not add preference weight. Explainable topic/city learning can be disabled.
+- Official Luma MCP OAuth connection (free personal accounts, PKCE and encrypted tokens), limited by Daybreak to provider-declared read-only tools. User authorization and provider testing are required; personal event registration is not implemented.
+- Idempotent agent collections, collection coverage, and agent read receipts. A read receipt is separate from verified notification delivery.
 - Explainable topic/keyword ranking, canonical-URL deduplication, muted keywords, source filters, source health, and upcoming-event filtering.
 - Private agent ingestion, per-user data isolation, separate expiring ingest/read keys with revocation, import logs, and JSON imports.
 - Chrome companion: read-only X Following and public Luma calendar extraction, manual sync and opt-in daily local schedule.
@@ -25,6 +28,7 @@ Requires Node 22.13+ and npm. The project uses React, Vinext, Cloudflare Workers
 npm ci
 npm run build
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_daybreak.sql
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_personal.sql
 npm run dev
 ```
 
@@ -51,7 +55,9 @@ GitHub Actions only refreshes public data; it does **not** deploy source changes
 
 Read [the complete integration guide](docs/INTEGRATIONS.md), [architecture and security](docs/ARCHITECTURE.md), and [verification notes](docs/VERIFICATION.md).
 
-The browser companion requires one-time manual installation and an existing signed-in X session. Dot requires its plugin connection and a confirmed recurring assignment. These are explicit setup steps, not silently completed connections. The public website does not pretend that X/Grok accounts are already connected.
+The browser companion requires one-time manual installation and an existing signed-in X session. Alternatively Grok can submit through a custom MCP connector or HTTP workflow. Grok Bot's official X plugin may require a paid plan; Daybreak does not enable subscriptions. Dot requires its plugin connection and a confirmed recurring assignment. These are explicit setup steps, not silently completed connections. See the [agent setup instructions](public/agent-guide.md).
+
+For Luma OAuth set the server secret `LUMA_TOKEN_KEY` to a cryptographically random 32-byte base64url key through Sites environment settings. Never commit it. It encrypts per-user OAuth tokens with AES-GCM and owner-bound authenticated data. Keep it stable across deploys; changing it requires affected users to reconnect. The public client metadata is `/api/luma/client.json`, callback `/api/luma/callback`. No provider client secret or Luma Plus key is required. This integration preserves Sites identity; it is not an alternative sign-in system.
 
 ## Design references
 
