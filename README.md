@@ -1,6 +1,6 @@
 # Daybreak
 
-**A little less noise.** A working, free daily briefing workspace that brings together live public RSS, Luma events, personal X posts via a browser companion, and findings from external agents.
+Your daily briefing workspace for live public RSS, Luma events, personal X posts via a browser companion, and findings from external agents.
 
 **Live:** https://daybreak-brief.jamesbonds520.chatgpt.site
 
@@ -55,6 +55,6 @@ The browser companion requires one-time manual installation and an existing sign
 
 ## Design references
 
-Inspired by the focused reading workflow of [Readwise Reader](https://readwise.io/read), finite daily editions in [Mailbrew](https://mailbrew.com), and practical event metadata in [Luma](https://luma.com). Daybreak uses its own typography, layout, colors, and components. No copied logos, illustrations, or product screenshots.
+The interface follows the restrained navigation, neutral colors, and clear type of [ChatGPT](https://chatgpt.com) and [Grok](https://grok.com). The briefing workflow draws on [Readwise Reader](https://readwise.io/read), [Mailbrew](https://mailbrew.com), and [Luma](https://luma.com). Daybreak uses its own identity and components, a system font, one reading column, and compact actions. No copied logos, illustrations, or product screenshots.
 
 MIT licensed. External sources retain their rights; open original links for complete content.

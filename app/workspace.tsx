@@ -1,7 +1,9 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import {
-  Sunrise,
+  Inbox,
+  MoreHorizontal,
+  CircleHelp,
   BookOpen,
   CalendarDays,
   Bookmark,
@@ -159,19 +161,26 @@ export default function Daybreak() {
   }
   useEffect(() => {
     load(true);
-    const h = location.hash.slice(1);
-    if (
-      [
-        "today",
-        "events",
-        "saved",
-        "sources",
-        "connections",
-        "settings",
-        "history",
-      ].includes(h)
-    )
-      setTab(h as Tab);
+    const syncTab = () => {
+      const h = location.hash.slice(1) || "today";
+      if (
+        [
+          "today",
+          "events",
+          "saved",
+          "sources",
+          "connections",
+          "settings",
+          "history",
+        ].includes(h)
+      ) {
+        setTab(h as Tab);
+        setMenu(false);
+      }
+    };
+    syncTab();
+    window.addEventListener("hashchange", syncTab);
+    return () => window.removeEventListener("hashchange", syncTab);
   }, []);
   useEffect(() => {
     document.documentElement.lang = zh ? "zh-CN" : "en";
@@ -377,7 +386,7 @@ export default function Daybreak() {
     return t("From a source you follow", "来自你关注的来源");
   };
   const nav = [
-    { id: "today", label: t("Today", "今日简报"), icon: Sunrise },
+    { id: "today", label: t("Today", "今日简报"), icon: Inbox },
     { id: "events", label: t("Upcoming", "即将举行"), icon: CalendarDays },
     { id: "saved", label: t("Saved", "收藏"), icon: Bookmark },
     { id: "history", label: t("Past briefs", "简报历史"), icon: History },
@@ -401,6 +410,54 @@ export default function Daybreak() {
     </a>
   );
   const dotPrompt = `Every morning at ${prefs.time} (${prefs.timezone}), use the Daybreak plugin: refresh_daybreak_sources, then get_daybreak_brief. Summarize my most relevant X posts and AI startup events with original links and explain relevance. Report disconnected or stale sources. Respond in ${zh ? "Chinese" : "English"}.`;
+  const briefActions = (
+    <div
+      className="brief-menu-items"
+      onClick={(event) => {
+        const menu = event.currentTarget.closest("details");
+        if (menu) {
+          menu.open = false;
+          menu.querySelector("summary")?.focus();
+        }
+      }}
+    >
+      <button
+        onClick={() =>
+          download(
+            "daybreak-brief.md",
+            markdown(archive?.items || brief, archive?.day || dateText),
+            "text/markdown",
+          )
+        }
+      >
+        <Download size={16} />
+        {t("Download brief", "下载简报")}
+      </button>
+      <button
+        onClick={() =>
+          copy(markdown(archive?.items || brief, archive?.day || dateText))
+        }
+      >
+        <Copy size={16} />
+        {t("Copy for your agent", "复制给智能体")}
+      </button>
+      {data?.user && (
+        <button
+          onClick={async () => {
+            try {
+              await api("history", "POST", {});
+              notify(t("Edition saved to Past briefs.", "已存入简报历史。"));
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+        >
+          <History size={16} />
+          {t("Keep today’s edition", "保存今日版本")}
+        </button>
+      )}
+    </div>
+  );
   const heading = (
     eyebrow: string,
     title: string,
@@ -409,21 +466,50 @@ export default function Daybreak() {
   ) => (
     <div className="page-heading">
       <div>
-        <div className="eyebrow">{eyebrow}</div>
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
       {refreshButton && (
-        <button
-          className="button refresh"
-          disabled={refreshing}
-          onClick={refresh}
-        >
-          <RefreshCw size={15} className={refreshing ? "spin" : ""} />
-          {refreshing
-            ? t("Checking sources", "正在检查")
-            : t("Refresh", "刷新")}
-        </button>
+        <div className="heading-actions">
+          <button
+            className="button refresh"
+            disabled={refreshing}
+            onClick={refresh}
+            aria-label={
+              refreshing
+                ? t("Checking sources", "正在检查")
+                : t("Refresh", "刷新")
+            }
+            title={t("Refresh", "刷新")}
+          >
+            <RefreshCw size={15} className={refreshing ? "spin" : ""} />
+            {refreshing
+              ? t("Checking sources", "正在检查")
+              : t("Refresh", "刷新")}
+          </button>
+          {["today", "events", "saved"].includes(tab) && (
+            <details
+              className="brief-menu"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget))
+                  event.currentTarget.open = false;
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
+            >
+              <summary aria-label={t("Brief actions", "简报操作")}>
+                <MoreHorizontal size={20} />
+              </summary>
+              {briefActions}
+            </details>
+          )}
+        </div>
       )}
     </div>
   );
@@ -560,14 +646,8 @@ export default function Daybreak() {
     <div className="app-shell">
       <aside className={"sidebar " + (menu ? "mobile-open" : "")}>
         <button className="brand" onClick={() => navigate("today")}>
-          <span className="brand-icon">
-            <Sunrise size={25} strokeWidth={1.6} />
-          </span>
-          daybreak<span className="brand-period">.</span>
+          Daybreak
         </button>
-        <p className="brand-caption">
-          {t("A little less noise.", "少一点喧嚣。")}
-        </p>
         <nav aria-label="Main navigation">
           {nav.map((n) => (
             <button
@@ -575,35 +655,29 @@ export default function Daybreak() {
               onClick={() => navigate(n.id)}
               className={"nav-item " + (tab === n.id ? "active" : "")}
             >
-              <n.icon size={18} />
+              <n.icon size={18} strokeWidth={1.7} />
               {n.label}
               {n.id === "saved" && saved.length > 0 && (
                 <span className="nav-count">{saved.length}</span>
               )}
             </button>
           ))}
-          <div className="nav-label">{t("YOUR WORKSPACE", "你的工作台")}</div>
+          <div className="nav-label">{t("Workspace", "工作台")}</div>
           {nav2.map((n) => (
             <button
               key={n.id}
               onClick={() => navigate(n.id)}
               className={"nav-item " + (tab === n.id ? "active" : "")}
             >
-              <n.icon size={18} />
+              <n.icon size={18} strokeWidth={1.7} />
               {n.label}
             </button>
           ))}
         </nav>
-        <div className="sidebar-note">
-          <Sunrise size={25} />
-          <p>
-            {t("Good information.", "有价值的信息。")}
-            <br />
-            {t("Then, back to your day.", "然后，回归生活。")}
-          </p>
+        <div className="sidebar-help">
           <button onClick={() => setModal("help")}>
-            {t("How Daybreak works", "了解 Daybreak")}
-            <ChevronRight size={14} />
+            <CircleHelp size={17} />
+            {t("Help & setup", "帮助与设置")}
           </button>
         </div>
         <div className="sidebar-bottom">
@@ -646,16 +720,12 @@ export default function Daybreak() {
             <Menu size={21} />
           </button>
           <span className="breadcrumb">
-            {t("Your workspace", "你的工作台")}
-            <ChevronRight size={13} />
+            <span className="mobile-brand">Daybreak</span>
             <strong>
               {[...nav, ...nav2].find((n) => n.id === tab)?.label}
             </strong>
           </span>
           <div className="topbar-actions">
-            <span className="free-label">
-              {t("Free & open source", "免费 · 开源")}
-            </span>
             {data?.user ? (
               <a
                 className="account"
@@ -693,14 +763,9 @@ export default function Daybreak() {
           )}
           {loading ? (
             <div className="loading-state">
-              <Sunrise className="pulse" size={42} />
-              <h1>{t("Finding the signal.", "正在整理值得关注的信息。")}</h1>
-              <p>
-                {t(
-                  "Gathering your sources for a quieter morning.",
-                  "汇集信息，开启安静的早晨。",
-                )}
-              </p>
+              <LoaderCircle className="spin" size={24} />
+              <h1>{t("Loading your brief", "正在加载简报")}</h1>
+              <p>{t("Checking your sources.", "正在读取信息来源。")}</p>
             </div>
           ) : (
             <>
@@ -711,48 +776,37 @@ export default function Daybreak() {
                     tab === "today"
                       ? archive
                         ? archive.day
-                        : t("A fresh perspective.", "新一天，新视角。")
+                        : t("Your daily brief", "今日简报")
                       : tab === "events"
-                        ? t("Good reasons to get out.", "值得出门的理由。")
-                        : t("Worth coming back to.", "值得再次阅读。"),
+                        ? t("Upcoming events", "即将举行的活动")
+                        : t("Saved", "收藏"),
                     tab === "today"
-                      ? t(
-                          "The things that matter. A few minutes, then on with your day.",
-                          "只看值得关注的内容，花几分钟，然后开始你的一天。",
-                        )
+                      ? `${(archive?.items || brief).length} ${t("updates", "条更新")} · ${Math.max(1, Math.ceil((archive?.items || brief).reduce((total: number, item: Item) => total + item.summary.split(" ").length, 0) / 220))} ${t("min read", "分钟阅读")}`
                       : tab === "events"
                         ? t(
-                            "Conversations, people, and places worth making time for.",
-                            "值得留出时间的交流、人物与场合。",
+                            "AI and startup events from your calendars.",
+                            "你关注的日历中的 AI 与创业活动。",
                           )
                         : t(
-                            "A small collection of things you want to keep.",
-                            "把值得留下的内容收在这里。",
+                            "Articles, posts, and events you bookmarked.",
+                            "你收藏的文章、帖子和活动。",
                           ),
                     true,
                   )}
                   {!data?.user && (
                     <div className="guest-banner">
-                      <div>
-                        <Sunrise size={20} />
-                        <p>
-                          <strong>
-                            {t("Make this your morning.", "让它成为你的晨报。")}
-                          </strong>
-                          <span>
-                            {t(
-                              "Try live sources. Sign in to connect agents and sync across devices.",
-                              "立即浏览真实来源，登录后连接智能体并跨设备同步。",
-                            )}
-                          </span>
-                        </p>
-                      </div>
+                      <p>
+                        {t(
+                          "Choose what goes into your brief.",
+                          "选择简报中你想看的内容。",
+                        )}
+                      </p>
                       <button
-                        className="button subtle"
+                        className="text-button"
                         onClick={() => setModal("onboard")}
                       >
-                        {t("Make it yours", "设置偏好")}
-                        <Plus size={15} />
+                        <SlidersHorizontal size={15} />
+                        {t("Customize", "定制")}
                       </button>
                     </div>
                   )}
@@ -782,9 +836,9 @@ export default function Daybreak() {
                         <div className="filter-tabs">
                           {tab === "today" ? (
                             [
-                              ["all", t("Your brief", "你的简报")],
-                              ["articles", t("Reading", "阅读")],
-                              ["posts", t("From X & agents", "X 与智能体")],
+                              ["all", t("All", "全部")],
+                              ["articles", t("Articles", "文章")],
+                              ["posts", t("X & agents", "X 与智能体")],
                               ["events", t("Events", "活动")],
                             ].map(([id, label]) => (
                               <button
@@ -798,21 +852,17 @@ export default function Daybreak() {
                           ) : (
                             <span className="section-caption">
                               {tab === "saved"
-                                ? `${saved.length} ${t("saved items", "条收藏")}`
+                                ? `${saved.length} ${t(saved.length === 1 ? "saved item" : "saved items", "条收藏")}`
                                 : `${events.length} ${t("upcoming events", "场活动")}`}
                             </span>
                           )}
                         </div>
-                        <Search size={17} />
                       </div>
                       <label className="search-field">
                         <Search size={16} />
                         <input
                           aria-label="Search brief"
-                          placeholder={t(
-                            "Find something in your brief…",
-                            "搜索简报内容…",
-                          )}
+                          placeholder={t("Search your brief", "搜索简报")}
                           value={query}
                           onChange={(e) => setQuery(e.target.value)}
                         />
@@ -830,13 +880,10 @@ export default function Daybreak() {
                         ? listing.map(card)
                         : empty(
                             tab === "saved"
-                              ? t("Keep the good ones.", "把好内容留下来。")
+                              ? t("No saved items", "暂无收藏")
                               : filter === "posts"
-                                ? t(
-                                    "Your agents haven’t checked in yet.",
-                                    "智能体还没有投递信息。",
-                                  )
-                                : t("A quiet moment.", "暂时没有匹配内容。"),
+                                ? t("No agent updates yet", "暂无智能体更新")
+                                : t("No matching items", "暂无匹配内容"),
                             tab === "saved"
                               ? t(
                                   "Bookmark a story or event to save it here.",
@@ -854,184 +901,22 @@ export default function Daybreak() {
                           )}
                       {!!listing.length && (
                         <div className="end-note">
-                          <Sunrise size={23} />
-                          <p>
-                            {t(
-                              "You’re caught up. Go make something.",
-                              "看完了。去创造点什么吧。",
-                            )}
-                          </p>
+                          <Check size={16} />
+                          <p>{t("End of results", "已显示全部结果")}</p>
                         </div>
                       )}
                     </section>
-                    <aside className="brief-aside">
-                      <div className="brief-note">
-                        <div className="note-kicker">
-                          <Sunrise size={17} />
-                          {t("THE MORNING EDIT", "晨间精选")}
-                        </div>
-                        <h2>
-                          {t("Less scrolling.", "少刷一会儿。")}
-                          <br />
-                          {t("More living.", "多生活一点。")}
-                        </h2>
-                        <p>
-                          {t(
-                            "A considered selection from the sources you choose, shaped by what matters to you.",
-                            "从你选择的来源中精选，围绕你真正关心的事情。",
-                          )}
-                        </p>
-                        <div className="brief-metrics">
-                          <div>
-                            <strong>{brief.length}</strong>
-                            <span>{t("in your brief", "条简报")}</span>
-                          </div>
-                          <div>
-                            <strong>
-                              {Math.max(
-                                1,
-                                Math.ceil(
-                                  brief.reduce(
-                                    (a, i) => a + i.summary.split(" ").length,
-                                    0,
-                                  ) / 220,
-                                ),
-                              )}{" "}
-                              <small>min</small>
-                            </strong>
-                            <span>{t("to catch up", "阅读时间")}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="aside-section">
-                        <h3>
-                          {t("On your radar", "你的关注方向")}
-                          <button
-                            className="icon-button"
-                            onClick={() => navigate("settings")}
-                            aria-label="Edit interests"
-                          >
-                            <SlidersHorizontal size={15} />
-                          </button>
-                        </h3>
-                        <div className="topic-list">
-                          {prefs.topics.map((topic) => (
-                            <span key={topic}>{zh ? ZH[topic] : topic}</span>
-                          ))}
-                        </div>
-                        <p className="muted small">
-                          {t(
-                            "Source excerpts, sorted by your interests.",
-                            "来源摘录，按你的兴趣排序。",
-                          )}
-                        </p>
-                      </div>
-                      <div className="aside-section">
-                        <h3>
-                          {t("Coming up", "即将举行")}
-                          <CalendarDays size={16} />
-                        </h3>
-                        {events.slice(0, 3).map((e) => (
-                          <button
-                            key={e.id}
-                            className="mini-event"
-                            onClick={() => setDetail(e)}
-                          >
-                            <div className="date-tile">
-                              <span>
-                                {fmt(e.start_at!, { month: "short" })}
-                              </span>
-                              <strong>
-                                {fmt(e.start_at!, { day: "numeric" })}
-                              </strong>
-                            </div>
-                            <div>
-                              <strong>{e.title}</strong>
-                              <span>
-                                {e.location ||
-                                  t("See event page", "查看活动页")}
-                              </span>
-                            </div>
-                          </button>
-                        ))}
-                        {!events.length && (
-                          <p className="muted small">
-                            {t(
-                              "Choose a Luma calendar in Sources to find events.",
-                              "在来源中选择 Luma 日历以发现活动。",
-                            )}
-                          </p>
-                        )}
-                        <button
-                          className="inline-link"
-                          onClick={() => navigate("events")}
-                        >
-                          {t("Browse events", "浏览活动")}
-                          <ChevronRight size={14} />
-                        </button>
-                      </div>
-                      <div className="aside-section export-actions">
-                        <button
-                          onClick={() =>
-                            download(
-                              "daybreak-brief.md",
-                              markdown(
-                                archive?.items || brief,
-                                archive?.day || dateText,
-                              ),
-                              "text/markdown",
-                            )
-                          }
-                        >
-                          <Download size={16} />
-                          {t("Download brief", "下载简报")}
-                        </button>
-                        <button
-                          onClick={() =>
-                            copy(
-                              markdown(
-                                archive?.items || brief,
-                                archive?.day || dateText,
-                              ),
-                            )
-                          }
-                        >
-                          <Copy size={16} />
-                          {t("Copy for your agent", "复制给智能体")}
-                        </button>
-                        {data?.user && (
-                          <button
-                            onClick={async () => {
-                              try {
-                                await api("history", "POST", {});
-                                notify(
-                                  t(
-                                    "Edition saved to Past briefs.",
-                                    "已存入简报历史。",
-                                  ),
-                                );
-                              } catch (e) {
-                                setError((e as Error).message);
-                              }
-                            }}
-                          >
-                            <History size={16} />
-                            {t("Keep today’s edition", "保存今日版本")}
-                          </button>
-                        )}
-                      </div>
-                    </aside>
                   </div>
                 </>
               )}
               {tab === "sources" && (
                 <>
                   {heading(
-                    t("THE INPUTS MAKE THE DIFFERENCE", "好来源，才有好信息"),
-                    t("Choose what comes in.", "选择你想看的信息。"),
+                    "",
+                    t("Sources", "信息来源"),
                     t(
-                      "Real feeds and public calendars. Follow a few good sources, leave the rest.",
-                      "真实订阅源与公开日历。精选好来源，略过其余。",
+                      "Manage the feeds and calendars in your brief.",
+                      "管理简报中的订阅源和活动日历。",
                     ),
                     true,
                   )}
@@ -1154,14 +1039,11 @@ export default function Daybreak() {
               {tab === "connections" && (
                 <>
                   {heading(
-                    t("EVERYTHING, IN ONE PLACE", "把信息汇集到一起"),
+                    "",
+                    t("Connections", "连接"),
                     t(
-                      "A meeting place for your agents.",
-                      "让你的智能体在这里汇合。",
-                    ),
-                    t(
-                      "Bring in X and Grok. Let Dot pick up your morning briefing.",
-                      "接入 X 和 Grok，再让 Dot 读取晨报。",
+                      "Connect X, import agent findings, and share your brief with Dot.",
+                      "连接 X，导入智能体结果，让 Dot 读取你的简报。",
                     ),
                   )}
                   {!data?.user && (
@@ -1170,8 +1052,8 @@ export default function Daybreak() {
                       <div>
                         <h3>
                           {t(
-                            "A private home for your connections.",
-                            "为你的连接提供私人空间。",
+                            "Sign in to connect your accounts",
+                            "登录后连接账号",
                           )}
                         </h3>
                         <p>
@@ -1189,12 +1071,7 @@ export default function Daybreak() {
                       <div className="integration-header">
                         <div className="integration-logo x-logo">𝕏</div>
                         <div>
-                          <h2>
-                            {t(
-                              "Your X, without the scroll.",
-                              "不用刷屏，也能关注 X。",
-                            )}
-                          </h2>
+                          <h2>{t("X & Luma", "X 与 Luma")}</h2>
                           <p>
                             {t("Read-only browser companion", "只读浏览器伴侣")}
                           </p>
@@ -1260,15 +1137,12 @@ export default function Daybreak() {
                         </div>
                         <div>
                           <h2>
-                            {t(
-                              "Grok, or any other agent.",
-                              "Grok，或其他智能体。",
-                            )}
+                            {t("Grok & other agents", "Grok 与其他智能体")}
                           </h2>
                           <p>
                             {t(
-                              "A shared format. Your private inbox.",
-                              "统一格式，私人收件箱。",
+                              "Import findings into your private brief",
+                              "将研究结果导入私人简报",
                             )}
                           </p>
                         </div>
@@ -1326,12 +1200,7 @@ export default function Daybreak() {
                           <span />
                         </div>
                         <div>
-                          <h2>
-                            {t(
-                              "Meet your morning with Dot.",
-                              "通过 Dot 开启早晨。",
-                            )}
-                          </h2>
+                          <h2>{t("Dot & ChatGPT", "Dot 与 ChatGPT")}</h2>
                           <p>
                             {t(
                               "Agent-readable briefing · MCP",
@@ -1523,19 +1392,17 @@ export default function Daybreak() {
               {tab === "settings" && (
                 <>
                   {heading(
-                    t("LESS, BUT MORE RELEVANT", "更少，但更相关"),
-                    t("Make room for what matters.", "为重要的事情留出空间。"),
+                    "",
+                    t("Preferences", "偏好"),
                     t(
-                      "Your interests shape every edition. Change them whenever you like.",
-                      "你的兴趣决定每期简报，随时可以调整。",
+                      "Set your interests, location, and briefing time.",
+                      "设置兴趣、城市和简报时间。",
                     ),
                   )}
                   <div className="settings-grid">
                     <div>
                       <section className="settings-section">
-                        <h2>
-                          {t("What are you curious about?", "你关心哪些方向？")}
-                        </h2>
+                        <h2>{t("Interests", "兴趣")}</h2>
                         <p>
                           {t(
                             "Choose a few areas to bring into focus.",
@@ -1594,7 +1461,7 @@ export default function Daybreak() {
                         </label>
                       </section>
                       <section className="settings-section">
-                        <h2>{t("Your morning rhythm", "你的晨间节奏")}</h2>
+                        <h2>{t("Briefing schedule", "简报时间")}</h2>
                         <div className="fields-two">
                           <label className="field">
                             {t("Preferred brief time", "期望简报时间")}
@@ -1688,9 +1555,7 @@ export default function Daybreak() {
                         </p>
                       </section>
                       <section className="settings-section">
-                        <h2>
-                          {t("Your data belongs to you.", "你的数据，属于你。")}
-                        </h2>
+                        <h2>{t("Data & privacy", "数据与隐私")}</h2>
                         <p>
                           {data?.user
                             ? t(
@@ -1806,34 +1671,14 @@ export default function Daybreak() {
                         </details>
                       </section>
                     </div>
-                    <aside className="settings-aside">
-                      <div className="brief-note">
-                        <SlidersHorizontal size={24} />
-                        <h2>
-                          {t("A brief, not a feed.", "简报，而非信息洪流。")}
-                        </h2>
-                        <p>
-                          {t(
-                            "We prioritize your topics and keywords, recent updates, and upcoming events. Different sources get room in each edition.",
-                            "优先匹配主题和关键词、最新动态和即将举行的活动，为不同来源保留空间。",
-                          )}
-                        </p>
-                        <p>
-                          {t(
-                            "No engagement tricks. No infinite scroll. No paid model calls.",
-                            "不追逐停留时长，不无限滚动，不调用付费模型。",
-                          )}
-                        </p>
-                      </div>
-                    </aside>
                   </div>
                 </>
               )}
               {tab === "history" && (
                 <>
                   {heading(
-                    t("YOUR DAILY EDITIONS", "你的每日版本"),
-                    t("A little perspective, kept.", "把每天的视角留下来。"),
+                    "",
+                    t("Past briefs", "简报历史"),
                     t(
                       "Briefs saved by you or read by your agent. The latest 30 editions.",
                       "你手动保存或智能体读取的简报，显示最近 30 期。",
@@ -1879,7 +1724,7 @@ export default function Daybreak() {
                     </div>
                   ) : (
                     empty(
-                      t("Your first edition is waiting.", "等待第一期简报。"),
+                      t("No saved briefs", "暂无已保存简报"),
                       t(
                         "Choose “Keep today’s edition” or ask your agent to read your brief.",
                         "保存今日版本，或让智能体读取简报。",
@@ -1890,18 +1735,6 @@ export default function Daybreak() {
               )}
             </>
           )}
-          <footer>
-            <span>daybreak.</span>
-            <p>
-              {t(
-                "Less noise. A little more room to think.",
-                "少一点噪音，多一点思考的空间。",
-              )}
-            </p>
-            <button onClick={() => setModal("privacy")}>
-              {t("Privacy & sources", "隐私与来源")}
-            </button>
-          </footer>
         </main>
       </div>
       {toast && (
@@ -2105,11 +1938,9 @@ export default function Daybreak() {
               </>
             ) : modal === "onboard" ? (
               <>
-                <div className="eyebrow">
-                  {t("A MINUTE TO MAKE IT YOURS", "一分钟，定制简报")}
-                </div>
+                <div className="eyebrow">{t("Preferences", "偏好")}</div>
                 <h2 id="modal-title">
-                  {t("What’s on your mind?", "你关心什么？")}
+                  {t("Customize your brief", "定制简报")}
                 </h2>
                 <p>
                   {t(
@@ -2118,7 +1949,7 @@ export default function Daybreak() {
                   )}
                 </p>
                 {topicPicker}
-                <h3>{t("Where do you gather?", "你在哪里参加活动？")}</h3>
+                <h3>{t("Event location", "活动城市")}</h3>
                 <div className="city-options">
                   {[
                     ["sf", "San Francisco / Bay Area"],
@@ -2173,10 +2004,10 @@ export default function Daybreak() {
             ) : modal === "help" ? (
               <>
                 <div className="eyebrow">
-                  {t("A CALMER WAY TO KEEP UP", "轻松关注重要的事")}
+                  {t("Getting started", "开始使用")}
                 </div>
                 <h2 id="modal-title">
-                  {t("Good inputs. A better morning.", "好来源，更好的早晨。")}
+                  {t("How Daybreak works", "Daybreak 使用说明")}
                 </h2>
                 <div className="help-steps">
                   <div>
@@ -2200,8 +2031,8 @@ export default function Daybreak() {
                     </p>
                   </div>
                   <div>
-                    <Sunrise />
-                    <h3>{t("Get your morning back", "把早晨还给自己")}</h3>
+                    <Inbox />
+                    <h3>{t("Read your brief", "阅读简报")}</h3>
                     <p>
                       {t(
                         "Read here or connect Dot through the Daybreak plugin. Save what matters, skip the rest.",
@@ -2219,12 +2050,8 @@ export default function Daybreak() {
               </>
             ) : (
               <>
-                <div className="eyebrow">
-                  {t("BUILT TO BE STRAIGHTFORWARD", "简单，也坦诚")}
-                </div>
-                <h2 id="modal-title">
-                  {t("Your attention. Your data.", "你的注意力，你的数据。")}
-                </h2>
+                <div className="eyebrow">{t("Daybreak", "Daybreak")}</div>
+                <h2 id="modal-title">{t("Privacy & data", "隐私与数据")}</h2>
                 <div className="prose">
                   <h3>{t("What is stored", "存储哪些数据")}</h3>
                   <p>

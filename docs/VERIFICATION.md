@@ -35,3 +35,10 @@ The collector key is stored only in Sites runtime secrets and GitHub Actions sec
 - Chrome Web Store approval. The companion is an inspectable unpacked extension.
 
 No paid model calls or paid service subscriptions were enabled.
+
+## Interface revision, 2026-12-10
+
+- Replaced the green editorial styling with neutral colors, system typography, one reading column, compact navigation, and direct English/Chinese labels.
+- Removed the promotional sidebar and repeated slogans; moved brief download, copy, and archive actions into an accessible menu.
+- Checked desktop layout at 1440 × 1000 and Chinese mobile layout at 390 × 844, including navigation and zero horizontal page overflow.
+- Exercised search, save/readback, Markdown download, preferences, language switching, and the action menu's Escape and automatic-close behavior in the local browser. No browser console errors were observed.
