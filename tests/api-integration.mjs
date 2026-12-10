@@ -146,6 +146,8 @@ const personal=(await req("event-history",{token:read.data.token})).data;
 check(personal.event_history.length,1,"event status updates are deduplicated");
 check(personal.event_history[0].status,"cancelled","older confirmation cannot overwrite cancellation");
 check(personal.profile.signals,0,"cancelled registration removes preference weight");
+await req("event-history",{method:"POST",token:write.data.token,value:{...evidence,events:[{...evidence.events[0],observed_at:"2026-12-04T18:00:00-08:00"}]}});
+check((await req("event-history",{token:read.data.token})).data.event_history[0].status,"confirmed","latest evidence wins across timezone offsets");
 check((await req("workspace")).data.event_history.length,0,"anonymous workspace cannot read event history");
 check((await req("event-history")).status,401,"event evidence endpoint requires authentication");
 check((await req("luma/connect",{method:"POST",value:{}})).status,401,"Luma authorization requires signed-in identity");

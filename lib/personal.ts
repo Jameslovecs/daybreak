@@ -72,5 +72,5 @@ export function cleanEvent(e: EventHistory): EventHistory {
     if (event) { u.search = ""; u.hash = ""; }
     return u.href;
   };
-  return { ...e, title: plain(e.title,300), location: plain(e.location,200), description: plain(e.description,1200), evidence_note: plain(e.evidence_note,500), url: clean(e.url,true), evidence_url: clean(e.evidence_url) };
+  return { ...e, observed_at: new Date(e.observed_at).toISOString(), start_at:e.start_at?new Date(e.start_at).toISOString():null, title: plain(e.title,300), location: plain(e.location,200), description: plain(e.description,1200), evidence_note: plain(e.evidence_note,500), url: clean(e.url,true), evidence_url: clean(e.evidence_url) };
 }

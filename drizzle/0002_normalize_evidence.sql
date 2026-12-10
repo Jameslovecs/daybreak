@@ -1,0 +1,1 @@
+UPDATE event_history SET observed_at = strftime('%Y-%m-%dT%H:%M:%fZ', observed_at), value = json_set(value, '$.observed_at', strftime('%Y-%m-%dT%H:%M:%fZ', observed_at)) WHERE strftime('%Y-%m-%dT%H:%M:%fZ', observed_at) IS NOT NULL;

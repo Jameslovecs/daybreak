@@ -26,3 +26,7 @@ test("history boosts relevant city events and respects learning opt-out",()=>{
  assert.equal(rank([item],{...DEFAULTS,learn_from_history:false},new Set(),at,p).length,0);
  assert.equal(rank([item],DEFAULTS,new Set(),at,p,[event({url:item.url})]).length,0);
 });
+test("evidence is normalized to UTC before database ordering",()=>{
+ const e=cleanEvent(event({observed_at:"2026-12-04T18:00:00-08:00",start_at:"2026-12-05T11:00:00+01:00"}));
+ assert.equal(e.observed_at,"2026-12-05T02:00:00.000Z");assert.equal(e.start_at,"2026-12-05T10:00:00.000Z");
+});

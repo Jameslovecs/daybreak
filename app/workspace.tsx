@@ -1898,8 +1898,8 @@ export default function Daybreak() {
                 </h2>
                 <p>
                   {t(
-                    "Paste JSON from Grok or another agent, with original source URLs. Up to 100 items.",
-                    "粘贴 Grok 或其他智能体的 JSON，包含原始链接，最多 100 条。",
+                    "Paste agent findings or event-history JSON, with original evidence links. Up to 100 records. Automatic agents use the same private endpoints.",
+                    "粘贴智能体结果或活动历史 JSON，保留原始依据链接，最多 100 条。自动智能体使用相同的私人接口。",
                   )}
                 </p>
                 <textarea
@@ -1930,7 +1930,7 @@ export default function Daybreak() {
                           t("Please paste valid JSON.", "请粘贴有效 JSON。"),
                         );
                       }
-                      const r = await api("ingest", "POST", value);
+                      const r = await api(value?.provider && Array.isArray(value?.events) ? "event-history" : "ingest", "POST", value);
                       await load();
                       setModal(null);
                       setImportText("");

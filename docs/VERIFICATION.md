@@ -5,8 +5,8 @@ Verified on 2026-12-10. This file distinguishes completed checks from connection
 ## Completed
 
 - TypeScript typecheck and production build.
-- 24 automated tests: ranking/filtering/deduplication, category/source diversity, RSS parsing, Luma public-address handling, safe links, ICS escaping/folding, companion behavior, learning weights and opt-out, tracking-link removal, Luma read-only enforcement, and OAuth state rejection.
-- 49 local API integration checks: original authentication/scope/isolation tests plus private event history, cancellation precedence, collection retry receipts, disconnected Luma errors, agent consumption receipts distinct from delivery, generic MCP submission, key creation scope enforcement, scoped tool discovery and preventing brief keys from gaining Luma account access.
+- 25 automated tests: ranking/filtering/deduplication, category/source diversity, RSS parsing, Luma public-address handling, safe links, ICS escaping/folding, companion behavior, learning weights and opt-out, tracking-link removal, Luma read-only enforcement, OAuth state rejection, and UTC evidence normalization.
+- 50 local API integration checks: original authentication/scope/isolation tests plus private event history, cancellation precedence across timezone offsets, collection retry receipts, disconnected Luma errors, agent consumption receipts distinct from delivery, generic MCP submission, key creation scope enforcement, scoped tool discovery and preventing brief keys from gaining Luma account access.
 - Browser UI: live public content, saved-item workflow, English/Chinese navigation and settings.
 - First public deployment succeeded; anonymous health and workspace endpoints responded successfully.
 - Live public RSS worked in production. Luma cloud requests returned HTTP 429, so a protected GitHub Actions collector was added instead of concealing the failure.
@@ -31,7 +31,7 @@ The collector key is stored only in Sites runtime secrets and GitHub Actions sec
 
 - An end-to-end sync from the user's authenticated X account. This requires installing the companion and the user's Chrome login; tests cover the adapter logic and real ingest endpoint, not provider login or every X layout.
 - A completed user Luma OAuth grant or provider tool read. OAuth/PKCE and the read-only bridge are implemented; these remain account-dependent acceptance tests until an actual grant and read succeed.
-- A Dot notification at a future scheduled time. Plugin availability and a saved schedule do not prove future delivery.
+- A phone push notification. A fresh scheduled task has completed with actual chat output (below), but device notification delivery is not confirmed by the task tools.
 - Chrome Web Store approval. The companion is an inspectable unpacked extension.
 
 No paid model calls or paid service subscriptions were enabled.
@@ -43,6 +43,8 @@ No paid model calls or paid service subscriptions were enabled.
 - Derived Gmail evidence, scheduled agent consumption, and real Grok collection results are verified separately from the synthetic integration tests. No private email contents or event history are committed to this public repository.
 - A real Grok chat ran X searches and returned original post links. It explicitly reported that personal Following access was unavailable. Two relevant public findings were transferred by the setup assistant into the private inbox; native ChatGPT then consumed a selected finding in the ranked brief. This is an assisted producer/consumer test, not proof of direct unattended Grok delivery.
 - Public collector and GitHub CI passed for the personal-connections release. Seattle returned 19 live events. Anonymous live responses returned no private events, connections or items.
+- A fresh one-time cloud task ran on 2026-12-10, independently read the authorized Gmail account, wrote 37 distinct private event records, and read back the brief with the Grok finding and a real upcoming registration. Its completed, untruncated chat response and consumption receipt were inspected. This verifies unattended Gmail → private profile → ChatGPT report, not just an enabled schedule. Personal account identifiers, message contents, and the private run link are deliberately excluded from this repository.
+- The existing daily 08:00 America/Los_Angeles task was updated to use that source/write/read flow. The one-time acceptance test does not create a second recurring morning task.
 
 ## Interface revision, 2026-12-10
 
