@@ -1,29 +1,24 @@
 name: Refresh public sources
 on:
   schedule:
-    - cron: '17 0,6,12,15 * * *'
+    - cron: "17 0,6,12,15 * * *"
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: public-source-refresh
+  cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - name: Refresh the fixed public source catalog
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Collect public RSS and Luma calendars
         env:
           SITE_URL: https://daybreak-brief.jamesbonds520.chatgpt.site
-        run: |
-          curl --fail-with-body --show-error --silent --max-time 110 \
-            -X POST "$SITE_URL/api/refresh" \
-            -H 'Content-Type: application/json' -d '{}' > result.json
-          python3 - <<'PY'
-          import json
-          data = json.load(open('result.json'))
-          for source in data.get('sources', []):
-              print(source['id'], source['status'], source.get('count', ''), source.get('error', ''))
-          if not data.get('sources'):
-              raise SystemExit('No refresh results returned')
-          if all(s['status'] == 'error' for s in data['sources']):
-              raise SystemExit('All sources failed')
-          PY
+          PUBLIC_SYNC_KEY: ${{ secrets.PUBLIC_SYNC_KEY }}
+        run: node --experimental-strip-types scripts/collect-public.mjs

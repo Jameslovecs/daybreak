@@ -1,39 +1,267 @@
-import assert from 'node:assert/strict';
-const origin=process.env.DAYBREAK_TEST_ORIGIN||'http://127.0.0.1:5173';
-if(!['127.0.0.1','localhost'].includes(new URL(origin).hostname))throw new Error('This destructive integration test only runs on local preview.');
-let count=0;
-async function req(path,{method='GET',value,auth=false,token,headers={}}={}){const r=await fetch(origin+'/api/'+path,{method,headers:{...(method==='POST'?{'Content-Type':'application/json',Origin:origin}:{}),...(auth?{Cookie:'__sites_local_auth=1'}:{}),...(token?{Authorization:'Bearer '+token}:{}),...headers},body:value===undefined?undefined:JSON.stringify(value)});const text=await r.text();let data;try{data=JSON.parse(text);}catch{data={error:text};}return {status:r.status,data};}
-const check=(actual,expected,label)=>{assert.deepEqual(actual,expected,label);console.log('PASS',label);count++;};
-await req('delete-data',{method:'POST',auth:true,value:{confirm:'DELETE'}});
-check((await req('health')).status,200,'database health');
-check((await req('workspace')).data.user,null,'guest workspace');
-check((await req('workspace',{headers:{'oai-authenticated-user-id':'attacker'}})).data.user,null,'spoofed identity stripped');
-check((await req('brief')).status,401,'private brief requires authentication');
-check((await req('tokens')).status,401,'key listing requires authentication');
-check((await req('ingest',{method:'POST',value:{}})).status,401,'anonymous writes denied');
-const user=(await req('workspace',{auth:true})).data.user;check(user.id,'local_seedy','local sign-in fixture works');
-const read=await req('tokens',{method:'POST',auth:true,value:{name:'integration-read',scope:'read'}});check(read.status,200,'read key creation');
-const write=await req('tokens',{method:'POST',auth:true,value:{name:'integration-ingest',scope:'ingest'}});check(write.status,200,'ingest key creation');
-check((await req('tokens',{auth:true})).data.tokens.some(t=>'hash'in t||'token'in t),false,'stored keys not exposed');
-check((await req('brief',{token:write.data.token})).status,401,'ingest key cannot read');
-const payload={agent:'Integration test',items:[{title:'Private AI founders test',url:'https://example.com/daybreak-integration-test',summary:'Private fixture never published to public catalog',kind:'post'}]};
-check((await req('ingest',{method:'POST',token:read.data.token,value:payload})).status,401,'read key cannot ingest');
-check((await req('ingest',{method:'POST',token:write.data.token,value:payload})).data.accepted,1,'external agent ingestion');
-check((await req('ingest',{method:'POST',token:write.data.token,value:payload})).data.accepted,1,'duplicate import accepted idempotently');
-const privateItems=(await req('workspace',{auth:true})).data.items.filter(i=>i.url===payload.items[0].url);check(privateItems.length,1,'duplicate URLs stored once');
-check((await req('workspace')).data.items.some(i=>i.url===payload.items[0].url),false,'private findings absent for anonymous visitor');
-check((await req('brief',{token:read.data.token})).data.items.some(i=>i.url===payload.items[0].url),true,'read key receives private brief');
-check((await req('ingest',{method:'POST',token:write.data.token,value:{agent:'bad',items:[{title:'bad',url:'javascript:alert(1)'}]}})).status,400,'unsafe source link rejected');
-check((await req('ingest',{method:'POST',token:write.data.token,value:{agent:'bad',items:[{title:'event',url:'https://example.com/event',kind:'event'}]}})).status,400,'event date required');
-check((await req('feedback',{method:'POST',auth:true,value:{id:privateItems[0].id,action:'saved',active:true}})).status,200,'save persists');
-check((await req('workspace',{auth:true})).data.saved.length,1,'saved item readback');
-check((await req('tokens',{method:'POST',auth:true,value:{name:'csrf',scope:'read'},headers:{Origin:'https://evil.example'}})).status,403,'cross-origin settings writes rejected');
-check((await req('history',{method:'POST',auth:true,value:{}})).status,200,'snapshot saved');
-check((await req('history',{auth:true})).data.briefs.length,1,'snapshot readback');
-check((await req('tokens/revoke',{method:'POST',auth:true,value:{id:write.data.id}})).status,200,'key revocation');
-check((await req('ingest',{method:'POST',token:write.data.token,value:payload})).status,401,'revoked key denied');
-check((await req('export',{auth:true})).status,200,'workspace export');
-check((await req('delete-data',{method:'POST',auth:true,value:{confirm:'DELETE'}})).status,200,'workspace deletion');
-check((await req('brief',{token:read.data.token})).status,401,'deletion revokes remaining keys');
-check((await req('workspace',{auth:true})).data.items.some(i=>i.owner!=='public'),false,'private data removed');
+import assert from "node:assert/strict";
+const origin = process.env.DAYBREAK_TEST_ORIGIN || "http://127.0.0.1:5173";
+if (!["127.0.0.1", "localhost"].includes(new URL(origin).hostname))
+  throw new Error(
+    "This destructive integration test only runs on local preview.",
+  );
+let count = 0;
+async function req(
+  path,
+  { method = "GET", value, auth = false, token, headers = {} } = {},
+) {
+  const r = await fetch(origin + "/api/" + path, {
+    method,
+    headers: {
+      ...(method === "POST"
+        ? { "Content-Type": "application/json", Origin: origin }
+        : {}),
+      ...(auth ? { Cookie: "__sites_local_auth=1" } : {}),
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...headers,
+    },
+    body: value === undefined ? undefined : JSON.stringify(value),
+  });
+  const text = await r.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = { error: text };
+  }
+  return { status: r.status, data };
+}
+const check = (actual, expected, label) => {
+  assert.deepEqual(actual, expected, label);
+  console.log("PASS", label);
+  count++;
+};
+await req("delete-data", {
+  method: "POST",
+  auth: true,
+  value: { confirm: "DELETE" },
+});
+check((await req("health")).status, 200, "database health");
+check((await req("workspace")).data.user, null, "guest workspace");
+check(
+  (
+    await req("workspace", {
+      headers: { "oai-authenticated-user-id": "attacker" },
+    })
+  ).data.user,
+  null,
+  "spoofed identity stripped",
+);
+check(
+  (await req("brief")).status,
+  401,
+  "private brief requires authentication",
+);
+check((await req("tokens")).status, 401, "key listing requires authentication");
+check(
+  (await req("ingest", { method: "POST", value: {} })).status,
+  401,
+  "anonymous writes denied",
+);
+const user = (await req("workspace", { auth: true })).data.user;
+check(user.id, "local_seedy", "local sign-in fixture works");
+const read = await req("tokens", {
+  method: "POST",
+  auth: true,
+  value: { name: "integration-read", scope: "read" },
+});
+check(read.status, 200, "read key creation");
+const write = await req("tokens", {
+  method: "POST",
+  auth: true,
+  value: { name: "integration-ingest", scope: "ingest" },
+});
+check(write.status, 200, "ingest key creation");
+check(
+  (await req("tokens", { auth: true })).data.tokens.some(
+    (t) => "hash" in t || "token" in t,
+  ),
+  false,
+  "stored keys not exposed",
+);
+check(
+  (await req("brief", { token: write.data.token })).status,
+  401,
+  "ingest key cannot read",
+);
+const payload = {
+  agent: "Integration test",
+  items: [
+    {
+      title: "Private AI founders test",
+      url: "https://example.com/daybreak-integration-test",
+      summary: "Private fixture never published to public catalog",
+      kind: "post",
+    },
+  ],
+};
+check(
+  (
+    await req("ingest", {
+      method: "POST",
+      token: read.data.token,
+      value: payload,
+    })
+  ).status,
+  401,
+  "read key cannot ingest",
+);
+check(
+  (
+    await req("ingest", {
+      method: "POST",
+      token: write.data.token,
+      value: payload,
+    })
+  ).data.accepted,
+  1,
+  "external agent ingestion",
+);
+check(
+  (
+    await req("ingest", {
+      method: "POST",
+      token: write.data.token,
+      value: payload,
+    })
+  ).data.accepted,
+  1,
+  "duplicate import accepted idempotently",
+);
+const privateItems = (await req("workspace", { auth: true })).data.items.filter(
+  (i) => i.url === payload.items[0].url,
+);
+check(privateItems.length, 1, "duplicate URLs stored once");
+check(
+  (await req("workspace")).data.items.some(
+    (i) => i.url === payload.items[0].url,
+  ),
+  false,
+  "private findings absent for anonymous visitor",
+);
+check(
+  (await req("brief", { token: read.data.token })).data.items.some(
+    (i) => i.url === payload.items[0].url,
+  ),
+  true,
+  "read key receives private brief",
+);
+check(
+  (
+    await req("ingest", {
+      method: "POST",
+      token: write.data.token,
+      value: {
+        agent: "bad",
+        items: [{ title: "bad", url: "javascript:alert(1)" }],
+      },
+    })
+  ).status,
+  400,
+  "unsafe source link rejected",
+);
+check(
+  (
+    await req("ingest", {
+      method: "POST",
+      token: write.data.token,
+      value: {
+        agent: "bad",
+        items: [
+          { title: "event", url: "https://example.com/event", kind: "event" },
+        ],
+      },
+    })
+  ).status,
+  400,
+  "event date required",
+);
+check(
+  (
+    await req("feedback", {
+      method: "POST",
+      auth: true,
+      value: { id: privateItems[0].id, action: "saved", active: true },
+    })
+  ).status,
+  200,
+  "save persists",
+);
+check(
+  (await req("workspace", { auth: true })).data.saved.length,
+  1,
+  "saved item readback",
+);
+check(
+  (
+    await req("tokens", {
+      method: "POST",
+      auth: true,
+      value: { name: "csrf", scope: "read" },
+      headers: { Origin: "https://evil.example" },
+    })
+  ).status,
+  403,
+  "cross-origin settings writes rejected",
+);
+check(
+  (await req("history", { method: "POST", auth: true, value: {} })).status,
+  200,
+  "snapshot saved",
+);
+check(
+  (await req("history", { auth: true })).data.briefs.length,
+  1,
+  "snapshot readback",
+);
+check(
+  (
+    await req("tokens/revoke", {
+      method: "POST",
+      auth: true,
+      value: { id: write.data.id },
+    })
+  ).status,
+  200,
+  "key revocation",
+);
+check(
+  (
+    await req("ingest", {
+      method: "POST",
+      token: write.data.token,
+      value: payload,
+    })
+  ).status,
+  401,
+  "revoked key denied",
+);
+check((await req("export", { auth: true })).status, 200, "workspace export");
+check(
+  (
+    await req("delete-data", {
+      method: "POST",
+      auth: true,
+      value: { confirm: "DELETE" },
+    })
+  ).status,
+  200,
+  "workspace deletion",
+);
+check(
+  (await req("brief", { token: read.data.token })).status,
+  401,
+  "deletion revokes remaining keys",
+);
+check(
+  (await req("workspace", { auth: true })).data.items.some(
+    (i) => i.owner !== "public",
+  ),
+  false,
+  "private data removed",
+);
 console.log(`${count} integration checks passed.`);

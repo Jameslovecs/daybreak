@@ -1,11 +1,16 @@
 {
- "manifest_version":3,
- "name":"Daybreak Companion",
- "version":"1.0.0",
- "description":"Read-only X and Luma sync for your private Daybreak briefing. No passwords or cookies are uploaded.",
- "permissions":["storage","alarms","scripting","tabs"],
- "host_permissions":["https://x.com/*","https://luma.com/*","https://lu.ma/*","https://daybreak-brief.jamesbonds520.chatgpt.site/*"],
- "optional_host_permissions":["https://*/*"],
- "background":{"service_worker":"background.js","type":"module"},
- "action":{"default_popup":"popup.html","default_title":"Daybreak"}
+  "manifest_version": 3,
+  "name": "Daybreak Companion",
+  "version": "1.0.0",
+  "description": "Read-only X and Luma sync for your private Daybreak briefing. No passwords or cookies are uploaded.",
+  "permissions": ["storage", "alarms", "scripting", "tabs"],
+  "host_permissions": [
+    "https://x.com/*",
+    "https://luma.com/*",
+    "https://lu.ma/*",
+    "https://daybreak-brief.jamesbonds520.chatgpt.site/*"
+  ],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Daybreak" }
 }

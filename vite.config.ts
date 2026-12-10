@@ -45,7 +45,13 @@ export default defineConfig(async () => {
         inspectorPort: false,
         config: {
           main: "./worker/index.ts",
-          d1_databases: [{ binding: "DB", database_name: "daybreak-local", database_id: "00000000-0000-4000-8000-000000000000" }],
+          d1_databases: [
+            {
+              binding: "DB",
+              database_name: "daybreak-local",
+              database_id: "00000000-0000-4000-8000-000000000000",
+            },
+          ],
           compatibility_flags: ["nodejs_compat"],
         },
       }),

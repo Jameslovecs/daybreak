@@ -3,7 +3,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Daybreak — A little less noise",
-  description: "Your feeds, events, and agents. One considered morning briefing.",
+  description:
+    "Your feeds, events, and agents. One considered morning briefing.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

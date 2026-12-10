@@ -1,2 +1,127 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Daybreak Companion</title><style>
-*{box-sizing:border-box}body{width:370px;padding:22px;margin:0;font:14px/1.6 -apple-system,BlinkMacSystemFont,sans-serif;background:#fafcf7;color:#3f5335}h1{font:32px Georgia,serif;margin:0}p{color:#849176;font-size:12px}label{display:block;font-size:12px;margin:12px 0 4px}input[type=url],input[type=password],input[type=time]{width:100%;padding:9px;border:1px solid #d9e2cf;border-radius:4px;background:white;color:#506744}button{border:1px solid #bbcdb0;background:#f1f5ec;border-radius:4px;color:#4d6940;padding:9px 14px;cursor:pointer}button.primary{background:#4d6940;color:white}button:disabled{opacity:.5}#status{white-space:pre-wrap;font-size:12px;color:#718460;margin-top:15px}.row{display:flex;align-items:center;gap:8px;margin-top:16px}.row label{margin:0}.note{border-top:1px solid #e0e7d7;padding-top:12px}.actions{display:flex;gap:10px;margin-top:20px}#saveMessage{font-size:12px;color:#7e916c}</style></head><body><h1>daybreak.</h1><p>Your feeds. A quieter morning.</p><label for="site">Daybreak website</label><input id="site" type="url" placeholder="https://your-daybreak-site"><label for="token">Ingest key (stored only in this browser)</label><input id="token" type="password" autocomplete="off" placeholder="dbk_…"><div class="row"><input id="xEnabled" type="checkbox"><label for="xEnabled">Sync X Following</label></div><label for="lumaUrl">Public Luma calendar (optional)</label><input id="lumaUrl" type="url" placeholder="https://luma.com/genai-sf"><div class="row"><input id="enabled" type="checkbox"><label for="enabled">Run daily while Chrome is open</label></div><label for="time">Local browser time</label><input id="time" type="time"><p class="note">Only reads posts and public calendar events. No passwords or cookies leave Chrome. Sync opens background tabs and closes them afterward. Login challenges must be resolved by you.</p><div class="actions"><button id="save">Save settings</button><button id="sync" class="primary">Sync now</button></div><p id="saveMessage" role="status"></p><div id="status" role="status"></div><script src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Daybreak Companion</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        width: 370px;
+        padding: 22px;
+        margin: 0;
+        font:
+          14px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        background: #fafcf7;
+        color: #3f5335;
+      }
+      h1 {
+        font:
+          32px Georgia,
+          serif;
+        margin: 0;
+      }
+      p {
+        color: #849176;
+        font-size: 12px;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        margin: 12px 0 4px;
+      }
+      input[type="url"],
+      input[type="password"],
+      input[type="time"] {
+        width: 100%;
+        padding: 9px;
+        border: 1px solid #d9e2cf;
+        border-radius: 4px;
+        background: white;
+        color: #506744;
+      }
+      button {
+        border: 1px solid #bbcdb0;
+        background: #f1f5ec;
+        border-radius: 4px;
+        color: #4d6940;
+        padding: 9px 14px;
+        cursor: pointer;
+      }
+      button.primary {
+        background: #4d6940;
+        color: white;
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      #status {
+        white-space: pre-wrap;
+        font-size: 12px;
+        color: #718460;
+        margin-top: 15px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .row label {
+        margin: 0;
+      }
+      .note {
+        border-top: 1px solid #e0e7d7;
+        padding-top: 12px;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      #saveMessage {
+        font-size: 12px;
+        color: #7e916c;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>daybreak.</h1>
+    <p>Your feeds. A quieter morning.</p>
+    <label for="site">Daybreak website</label
+    ><input
+      id="site"
+      type="url"
+      placeholder="https://your-daybreak-site"
+    /><label for="token">Ingest key (stored only in this browser)</label
+    ><input id="token" type="password" autocomplete="off" placeholder="dbk_…" />
+    <div class="row">
+      <input id="xEnabled" type="checkbox" /><label for="xEnabled"
+        >Sync X Following</label
+      >
+    </div>
+    <label for="lumaUrl">Public Luma calendar (optional)</label
+    ><input id="lumaUrl" type="url" placeholder="https://luma.com/genai-sf" />
+    <div class="row">
+      <input id="enabled" type="checkbox" /><label for="enabled"
+        >Run daily while Chrome is open</label
+      >
+    </div>
+    <label for="time">Local browser time</label><input id="time" type="time" />
+    <p class="note">
+      Only reads posts and public calendar events. No passwords or cookies leave
+      Chrome. Sync opens background tabs and closes them afterward. Login
+      challenges must be resolved by you.
+    </p>
+    <div class="actions">
+      <button id="save">Save settings</button
+      ><button id="sync" class="primary">Sync now</button>
+    </div>
+    <p id="saveMessage" role="status"></p>
+    <div id="status" role="status"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>
