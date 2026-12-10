@@ -6,7 +6,7 @@ Verified on 2026-12-10. This file distinguishes completed checks from connection
 
 - TypeScript typecheck and production build.
 - 24 automated tests: ranking/filtering/deduplication, category/source diversity, RSS parsing, Luma public-address handling, safe links, ICS escaping/folding, companion behavior, learning weights and opt-out, tracking-link removal, Luma read-only enforcement, and OAuth state rejection.
-- 46 local API integration checks: original authentication/scope/isolation tests plus private event history, cancellation precedence, collection retry receipts, disconnected Luma errors, agent consumption receipts distinct from delivery, generic MCP submission, and key creation scope enforcement.
+- 49 local API integration checks: original authentication/scope/isolation tests plus private event history, cancellation precedence, collection retry receipts, disconnected Luma errors, agent consumption receipts distinct from delivery, generic MCP submission, key creation scope enforcement, scoped tool discovery and preventing brief keys from gaining Luma account access.
 - Browser UI: live public content, saved-item workflow, English/Chinese navigation and settings.
 - First public deployment succeeded; anonymous health and workspace endpoints responded successfully.
 - Live public RSS worked in production. Luma cloud requests returned HTTP 429, so a protected GitHub Actions collector was added instead of concealing the failure.
@@ -18,7 +18,7 @@ Verified on 2026-12-10. This file distinguishes completed checks from connection
 - Native `/mcp` is protected by Sites authentication; unauthenticated calls are rejected.
 - The live native tools were called through the connected Daybreak plugin: read the authenticated user's brief, submitted one real research article to that user's private inbox, read it back in the ranked brief, and saved the daily edition. This verifies the cross-agent write/read path with actual Sites identity.
 - After that private submission, an anonymous request still returned zero private items and zero imports; private brief and key-list endpoints remained HTTP 401.
-- Production sign-in reaches the official OpenAI sign-in page for Daybreak. An authenticated production browser session was not supplied, so the private browser flow was verified locally rather than claimed as a completed user login.
+- Production sign-in was completed through the existing ChatGPT account. The browser showed the same private research item previously submitted through native MCP, confirming the browser and agent workspace identity match.
 - [Public collector run](https://github.com/Jameslovecs/daybreak/actions/runs/48629683831) succeeded: HN 40 items, Hugging Face 60, and all four Luma calendars 20 each. The live database returned 188 distinct retained items after deduplication, including 36 actual Hugging Face excerpts.
 - [GitHub CI](https://github.com/Jameslovecs/daybreak/actions/runs/48630623399) passed typecheck, tests, and production build.
 - Public browser QA at desktop and 390 × 844: navigation, save/readback, Chinese switching, no horizontal page overflow. Sidebar accessibility and short-height scrolling were corrected.
@@ -41,6 +41,8 @@ No paid model calls or paid service subscriptions were enabled.
 - Official Luma OAuth metadata was verified against `api.luma.com`; the provider advertises CIMD, PKCE S256, personal account authorization, and refresh tokens.
 - The user's Grok UI exposed Add MCP Server with custom headers. Bot access showed a Premium offer; no upgrade was enabled. An open connector form is not proof of a completed connection.
 - Derived Gmail evidence, scheduled agent consumption, and real Grok collection results are verified separately from the synthetic integration tests. No private email contents or event history are committed to this public repository.
+- A real Grok chat ran X searches and returned original post links. It explicitly reported that personal Following access was unavailable. Two relevant public findings were transferred by the setup assistant into the private inbox; native ChatGPT then consumed a selected finding in the ranked brief. This is an assisted producer/consumer test, not proof of direct unattended Grok delivery.
+- Public collector and GitHub CI passed for the personal-connections release. Seattle returned 19 live events. Anonymous live responses returned no private events, connections or items.
 
 ## Interface revision, 2026-12-10
 

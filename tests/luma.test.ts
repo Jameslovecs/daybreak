@@ -6,7 +6,7 @@ test("Luma client metadata has an exact callback and no client secret",()=>{
 });
 test("Luma bridge refuses writes even if a tool claims to be read-only",()=>{
  assert.equal(readableTool({name:"list_my_events",annotations:{readOnlyHint:true}}),true);
- for(const name of ["register_for_event","send_invites","approve_guests","update_event"])assert.equal(readableTool({name,annotations:{readOnlyHint:true}}),false);
+ for(const name of ["register_for_event","send_invites","approve_guests","update_event","list_calendar_contacts","list_event_guests","get_payment_summary"])assert.equal(readableTool({name,annotations:{readOnlyHint:true}}),false);
  assert.equal(readableTool({name:"list_events"}),false);
 });
 test("OAuth callback rejects missing or expired state before contacting Luma",async()=>{

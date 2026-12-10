@@ -473,9 +473,9 @@ export async function handleApi(req: Request): Promise<Response> {
     if(path==="luma/disconnect" && method==="POST") {
       sameOrigin(req);const owner=await ownerFor(req);const result=await luma().disconnect(owner);await db().prepare("DELETE FROM connections WHERE owner=? AND provider='luma'").bind(owner).run();return json(result);
     }
-    if(path==="luma/tools" && method==="GET")return json({tools:await luma().tools(await ownerFor(req,"read"))});
+    if(path==="luma/tools" && method==="GET")return json({tools:await luma().tools(await ownerFor(req))});
     if(path==="luma/read" && method==="POST") {
-      if(!req.headers.has("authorization"))sameOrigin(req);const owner=await ownerFor(req,"read");const input=z.object({tool:z.string().max(100),arguments:z.record(z.unknown()).default({})}).parse(await body(req));return json(await luma().read(owner,input.tool,input.arguments));
+      sameOrigin(req);const owner=await ownerFor(req);const input=z.object({tool:z.string().max(100),arguments:z.record(z.unknown()).default({})}).parse(await body(req));return json(await luma().read(owner,input.tool,input.arguments));
     }
     if(path==="event-history" && method==="POST") {
       if(!req.headers.has("authorization"))sameOrigin(req);return json(await importHistory(await ownerFor(req,"ingest"),await body(req)));
@@ -926,7 +926,17 @@ export async function handleMcp(req: Request): Promise<Response> {
       };
     else if (b.method === "notifications/initialized")
       return new Response(null, { status: 202 });
-    else if (b.method === "tools/list") result = { tools: mcpTools };
+    else if (b.method === "tools/list") {
+      let visible=mcpTools;
+      const bearer=req.headers.get("authorization");
+      if(bearer?.startsWith("Bearer ")) {
+        const token=await db().prepare("SELECT scope FROM tokens WHERE hash=? AND expires_at>?").bind(await hash(bearer.slice(7)),now()).first<{scope:string}>();
+        if(!token)throw new HttpError(401,"Invalid integration key.");
+        const allowed=token.scope==="ingest"?["submit_daybreak_findings","import_daybreak_event_history"]:["get_daybreak_brief"];
+        visible=mcpTools.filter(t=>allowed.includes(t.name));
+      }
+      result = { tools: visible };
+    }
     else if (b.method === "tools/call") {
       let output: unknown;
       const name = b.params?.name;
@@ -970,8 +980,12 @@ export async function handleMcp(req: Request): Promise<Response> {
         } else if (name === "submit_daybreak_findings")
           output = await ingest(owner, b.params.arguments);
         else if(name === "import_daybreak_event_history") output=await importHistory(owner,b.params.arguments);
-        else if(name === "get_daybreak_luma_tools") output={tools:await luma().tools(owner)};
+        else if(name === "get_daybreak_luma_tools") {
+          if(req.headers.has("authorization"))throw new HttpError(403,"Luma account access requires native signed-in identity. A brief-read key cannot access Luma.");
+          output={tools:await luma().tools(owner)};
+        }
         else if(name === "read_daybreak_luma") {
+          if(req.headers.has("authorization"))throw new HttpError(403,"Luma account access requires native signed-in identity. A brief-read key cannot access Luma.");
           const input=z.object({tool:z.string().max(100),arguments_json:z.string().max(12000)}).parse(b.params.arguments);
           const args=JSON.parse(input.arguments_json);
           if(!args||typeof args!=="object"||Array.isArray(args))throw new HttpError(400,"arguments_json must encode an object.");

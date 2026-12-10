@@ -149,7 +149,8 @@ check(personal.profile.signals,0,"cancelled registration removes preference weig
 check((await req("workspace")).data.event_history.length,0,"anonymous workspace cannot read event history");
 check((await req("event-history")).status,401,"event evidence endpoint requires authentication");
 check((await req("luma/connect",{method:"POST",value:{}})).status,401,"Luma authorization requires signed-in identity");
-check((await req("luma/tools",{token:read.data.token})).status,409,"disconnected Luma reports missing connection");
+check((await req("luma/tools",{auth:true})).status,409,"disconnected Luma reports missing connection");
+check((await req("luma/tools",{token:read.data.token})).status,401,"brief-read key cannot access the Luma account");
 const batch={...payload,run_id:"synthetic-retry",coverage:"Synthetic integration fixture"};
 await req("ingest",{method:"POST",token:write.data.token,value:batch});
 check((await req("ingest",{method:"POST",token:write.data.token,value:batch})).data.replayed,true,"collection retry returns original receipt");
@@ -160,6 +161,10 @@ const rpc=await req("agent-mcp",{method:"POST",token:write.data.token,value:{jso
 check(JSON.parse(rpc.data.result.content[0].text).accepted,1,"generic MCP client can submit using an ingest key");
 const forbiddenKey=await req("agent-mcp",{method:"POST",token:read.data.token,value:{jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"create_daybreak_ingest_key",arguments:{name:"escalation"}}}});
 check(forbiddenKey.data.result.isError,true,"read-key MCP client cannot create new integration keys");
+const scopedList=await req("agent-mcp",{method:"POST",token:write.data.token,value:{jsonrpc:"2.0",id:3,method:"tools/list"}});
+check(scopedList.data.result.tools.map(t=>t.name).sort(),["import_daybreak_event_history","submit_daybreak_findings"],"ingest MCP connection only advertises submission tools");
+const forbiddenLuma=await req("agent-mcp",{method:"POST",token:read.data.token,value:{jsonrpc:"2.0",id:4,method:"tools/call",params:{name:"get_daybreak_luma_tools",arguments:{}}}});
+check(forbiddenLuma.data.result.isError,true,"brief-read MCP key cannot expand into provider account access");
 check(privateItems.length, 1, "duplicate URLs stored once");
 check(
   (await req("workspace")).data.items.some(

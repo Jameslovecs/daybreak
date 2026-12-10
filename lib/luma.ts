@@ -17,7 +17,8 @@ export function lumaClient(origin: string) {
     response_types: ["code"], token_endpoint_auth_method: "none" };
 }
 export function readableTool(tool: { name: string; annotations?: { readOnlyHint?: boolean } }) {
-  return tool.annotations?.readOnlyHint === true && !/(^|_)(create|update|delete|remove|invite|send|register|approve|decline|cancel|tag|set|add|report)(_|$)/i.test(tool.name);
+  return tool.annotations?.readOnlyHint === true && !/(^|_)(create|update|delete|remove|invite|send|register|approve|decline|cancel|tag|set|add|report)(_|$)/i.test(tool.name)
+    && !/guest|contact|audience|payment|revenue|coupon|membership|admin/i.test(tool.name);
 }
 export function lumaBridge(db: D1Database, secret: string | undefined) {
   const key = async () => {
