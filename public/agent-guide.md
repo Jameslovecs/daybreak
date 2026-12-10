@@ -6,7 +6,7 @@ Daybreak is a private inbox and briefing reader for a user's agents. Connect the
 
 1. In Grok Bot, connect the official X plugin (Marketplace or Settings → Plugins). Authorize the user's X account. Availability and account/API credits depend on Grok; do not enable paid services without permission.
 2. Give the agent a Daybreak **ingest** key from Connections, using its secure credential settings. Use the Daybreak site origin as `DAYBREAK_URL`. The key is scoped to private imports, expires after 90 days, and can be revoked.
-3. Schedule the collection before the user's morning brief (for example 07:40 local time). Creating a Daybreak key alone does not schedule Grok.
+3. For Grok's custom MCP connector, use `${DAYBREAK_URL}/api/agent-mcp` with header `Authorization: Bearer <ingest key>`. Then use `submit_daybreak_findings` directly. Alternatively use the HTTP POST below. Schedule the collection before the user's morning brief (for example 07:40 local time). Creating a Daybreak key alone does not schedule Grok.
 4. Read the actual Following timeline using the connected X tool. Record time range, accounts and coverage. Prioritize relevant AI agents, coding tools, founders and topics the user specified. Preserve original post links and times. Never claim the entire feed was covered when the API paginates or truncates it.
 5. POST JSON to `${DAYBREAK_URL}/api/ingest` with `Authorization: Bearer <ingest key>` and `Content-Type: application/json`:
 

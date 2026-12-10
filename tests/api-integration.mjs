@@ -156,6 +156,10 @@ check((await req("ingest",{method:"POST",token:write.data.token,value:batch})).d
 const consumed=await req("brief",{token:read.data.token});
 check(consumed.data.receipt.status,"consumed","brief consumption records an agent receipt");
 check(consumed.data.receipt.delivery_status,"unverified","consumption is not claimed as notification delivery");
+const rpc=await req("agent-mcp",{method:"POST",token:write.data.token,value:{jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"submit_daybreak_findings",arguments:{...payload,run_id:"mcp-transport-test"}}}});
+check(JSON.parse(rpc.data.result.content[0].text).accepted,1,"generic MCP client can submit using an ingest key");
+const forbiddenKey=await req("agent-mcp",{method:"POST",token:read.data.token,value:{jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"create_daybreak_ingest_key",arguments:{name:"escalation"}}}});
+check(forbiddenKey.data.result.isError,true,"read-key MCP client cannot create new integration keys");
 check(privateItems.length, 1, "duplicate URLs stored once");
 check(
   (await req("workspace")).data.items.some(

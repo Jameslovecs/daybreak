@@ -444,6 +444,9 @@ export async function handleApi(req: Request): Promise<Response> {
     const u = new URL(req.url),
       path = u.pathname.replace(/^\/api\//, "");
     const method = req.method;
+    // Generic MCP clients use scoped Daybreak keys here. /mcp remains the
+    // Sites-authenticated native ChatGPT endpoint.
+    if(path==="agent-mcp" && method==="POST")return handleMcp(req);
     if (method === "OPTIONS")
       return new Response(null, {
         status: 204,
@@ -819,6 +822,11 @@ export async function handleApi(req: Request): Promise<Response> {
 
 const mcpTools = [
   {
+    name:"create_daybreak_ingest_key",
+    description:"Create a private submission-only key for an agent the user explicitly asked to connect. Requires native signed-in identity; existing read/ingest keys cannot create keys. The secret is returned once, expires in 90 days, and may be placed only in the authorized agent's secure credential settings. Never print it in chat or store it in public files. Do not call during routine briefing runs.",
+    inputSchema:{type:"object",properties:{name:{type:"string"}},required:["name"],additionalProperties:false},
+  },
+  {
     name: "import_daybreak_event_history",
     description: "Save registration evidence from the user's authorized Gmail or Luma account to their PRIVATE recommendation profile. One stable event_key per event, not per email. Use latest explicit registration status; cancellations override prior confirmations. Invitations are not registrations. Thank-you emails do not prove attendance. Strip ticket, login, unsubscribe and tracking links. Never invent missing dates or URLs.",
     inputSchema: { type:"object", properties:{
@@ -922,7 +930,18 @@ export async function handleMcp(req: Request): Promise<Response> {
     else if (b.method === "tools/call") {
       let output: unknown;
       const name = b.params?.name;
-      if (name === "refresh_daybreak_sources") output = await refreshSources();
+      if(name === "create_daybreak_ingest_key") {
+        const owner=browserUser(req);
+        if(!owner||req.headers.has("authorization"))throw new HttpError(403,"Only a signed-in native user can create integration keys.");
+        const name=z.string().min(1).max(60).parse(b.params.arguments?.name);
+        const count=await db().prepare("SELECT COUNT(*) AS n FROM tokens WHERE owner=?").bind(owner).first<{n:number}>();
+        if((count?.n||0)>=10)throw new HttpError(400,"Revoke an old key first (maximum 10).");
+        const token="dbk_"+[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,"0")).join("");
+        const id=crypto.randomUUID(),expires=new Date(Date.now()+90*86400000).toISOString();
+        await db().prepare("INSERT INTO tokens (id,owner,name,hash,scope,created_at,expires_at) VALUES (?,?,?,?,?,?,?)").bind(id,owner,name,await hash(token),"ingest",now(),expires).run();
+        output={id,token,scope:"ingest",expires_at:expires,mcp_url:new URL(req.url).origin+"/api/agent-mcp"};
+      }
+      else if (name === "refresh_daybreak_sources") output = await refreshSources();
       else {
         const owner = await ownerFor(
           req,

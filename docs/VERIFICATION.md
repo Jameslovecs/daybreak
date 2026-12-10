@@ -6,7 +6,7 @@ Verified on 2026-12-10. This file distinguishes completed checks from connection
 
 - TypeScript typecheck and production build.
 - 24 automated tests: ranking/filtering/deduplication, category/source diversity, RSS parsing, Luma public-address handling, safe links, ICS escaping/folding, companion behavior, learning weights and opt-out, tracking-link removal, Luma read-only enforcement, and OAuth state rejection.
-- 44 local API integration checks: original authentication/scope/isolation tests plus private event history, cancellation precedence, collection retry receipts, disconnected Luma errors, and agent consumption receipts distinct from delivery.
+- 46 local API integration checks: original authentication/scope/isolation tests plus private event history, cancellation precedence, collection retry receipts, disconnected Luma errors, agent consumption receipts distinct from delivery, generic MCP submission, and key creation scope enforcement.
 - Browser UI: live public content, saved-item workflow, English/Chinese navigation and settings.
 - First public deployment succeeded; anonymous health and workspace endpoints responded successfully.
 - Live public RSS worked in production. Luma cloud requests returned HTTP 429, so a protected GitHub Actions collector was added instead of concealing the failure.

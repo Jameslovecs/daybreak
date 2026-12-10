@@ -18,7 +18,7 @@ The unpacked companion has functional automated checks but is not Chrome Web Sto
 
 ## Grok and other agents: inbound HTTP
 
-Grok supports custom remote MCP connectors with configurable headers in Settings → Connect Apps → Add a custom connector. Set the server URL to your Daybreak `/mcp` and `Authorization` to `Bearer <ingest key>` in the connector's secure header settings. This grants private submission access; an ingest key cannot read the user's brief. Connectors require user authorization. The [official Grok Bot X plugin](https://help.x.com/en/using-x/about-bot) can read timelines and trends, but availability, Bot subscriptions, and API credits depend on Grok. Do not purchase a plan just to test this integration without the user's permission.
+Grok supports custom remote MCP connectors with configurable headers in Settings → Connect Apps → Add a custom connector. Set the server URL to your Daybreak `/api/agent-mcp` and `Authorization` to `Bearer <ingest key>` in the connector's secure header settings. This grants private submission access; an ingest key cannot read the user's brief. Native ChatGPT uses the separate Sites-authenticated `/mcp`. Connectors require user authorization. The [official Grok Bot X plugin](https://help.x.com/en/using-x/about-bot) can read timelines and trends, but availability, Bot subscriptions, and API credits depend on Grok. Do not purchase a plan just to test this integration without the user's permission.
 
 An HTTP-capable agent can also POST findings. JSON paste remains a manual fallback, not an unattended workflow. Daybreak never calls a paid Grok or OpenAI API. See [the full producer/consumer contract](../public/agent-guide.md).
 
