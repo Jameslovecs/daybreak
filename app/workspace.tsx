@@ -421,7 +421,7 @@ export default function Daybreak() {
       {t("Sign in with ChatGPT", "使用 ChatGPT 登录")}
     </a>
   );
-  const dotPrompt = `Every morning at ${prefs.time} (${prefs.timezone}), use the Daybreak plugin: refresh_daybreak_sources, then get_daybreak_brief. Summarize my most relevant X posts and AI startup events with original links and explain relevance. Report disconnected or stale sources. Respond in ${zh ? "Chinese" : "English"}.`;
+  const dotPrompt = `Set up my morning brief at ${prefs.time} (${prefs.timezone}). Use the connected Daybreak plugin and my selected Gmail account. Read the existing brief first. From Luma activity emails, import the latest registration status with import_daybreak_event_history, preserving evidence links and distinguishing registration from attendance. If I have authorized Luma, read my past and upcoming events through Daybreak. Refresh public sources, then get_daybreak_brief. Return the most relevant X findings and AI startup events directly in the ChatGPT task response, with dates, original links and concise reasons. Use my stated interests and registration history; do not infer my profession or current location. Report disconnected or stale sources. Do not send mail, register for events, change permissions, or enable paid services. Respond in ${zh ? "Chinese" : "English"}.`;
   const briefActions = (
     <div
       className="brief-menu-items"
@@ -842,7 +842,7 @@ export default function Daybreak() {
                       </button>
                     </div>
                   )}
-                  {tab!=="saved"&&!archive&&<RegisteredEvents events={data?.event_history||[]} zh={zh}/>}
+                  {tab!=="saved"&&!archive&&<RegisteredEvents events={data?.event_history||[]} zh={zh} timezone={prefs.timezone}/>}
                   <div className="reading-layout">
                     <section className="reading-column">
                       <div className="section-toolbar">
@@ -1080,7 +1080,7 @@ export default function Daybreak() {
                     </div>
                   )}
                   <div className="integration-list">
-                    <PersonalConnections data={data} zh={zh} onReload={()=>load()} onError={setError}/>
+                    <PersonalConnections data={data} zh={zh} timezone={prefs.timezone} onReload={()=>load()} onError={setError}/>
                     <section className="integration-card">
                       <div className="integration-header">
                         <div className="integration-logo x-logo">𝕏</div>
@@ -1224,7 +1224,7 @@ export default function Daybreak() {
                           </p>
                         </div>
                         <span className="tag">
-                          {t("Requires connection", "需要连接")}
+                          {data?.agent_reads?.length?t("Read verified", "已验证读取"):t("Requires connection", "需要连接")}
                         </span>
                       </div>
                       <p>

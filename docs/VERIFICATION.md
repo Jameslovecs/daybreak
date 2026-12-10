@@ -23,7 +23,7 @@ Verified on 2026-12-10. This file distinguishes completed checks from connection
 - [GitHub CI](https://github.com/Jameslovecs/daybreak/actions/runs/48630623399) passed typecheck, tests, and production build.
 - Public browser QA at desktop and 390 × 844: navigation, save/readback, Chinese switching, no horizontal page overflow. Sidebar accessibility and short-height scrolling were corrected.
 - A live event's calendar download was exercised in the browser, and the resulting ICS was checked for the correct original Luma URL, start/end times, escaped location, and line folding. No calendar registration or event RSVP was performed.
-- A personal ChatGPT morning briefing task was saved, enabled, daily at 08:00 America/Los_Angeles; first scheduled run is December 11, 2026. It reads verified public data and includes private agent findings only if the connected tool is available. The future scheduled delivery has not yet occurred.
+- A personal ChatGPT morning briefing task is enabled daily at 08:00 America/Los_Angeles. Its recurring schedule next runs December 11, 2026. The personal-connections revision below records a separate completed one-time end-to-end acceptance test; phone notification delivery remains unverified.
 
 The collector key is stored only in Sites runtime secrets and GitHub Actions secrets. Tracked files were scanned for credential patterns before publication.
 
@@ -52,3 +52,5 @@ No paid model calls or paid service subscriptions were enabled.
 - Removed the promotional sidebar and repeated slogans; moved brief download, copy, and archive actions into an accessible menu.
 - Checked desktop layout at 1440 × 1000 and Chinese mobile layout at 390 × 844, including navigation and zero horizontal page overflow.
 - Exercised search, save/readback, Markdown download, preferences, language switching, and the action menu's Escape and automatic-close behavior in the local browser. No browser console errors were observed.
+
+- Final private browser checks confirmed 37 deduplicated event records, the latest explicit standby status, English/Chinese navigation, and a real upcoming confirmed registration. Collection metadata distinguishes assisted Grok public search from personal Following coverage. Registered events display the configured timezone, and the Dot card reflects an actual read receipt without claiming notification delivery.
