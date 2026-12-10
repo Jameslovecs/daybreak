@@ -1,7 +1,7 @@
 // Runs on a free GitHub Actions runner, or locally for an explicit verification.
 // Only public catalog URLs are fetched. The collector key cannot read private data.
 import { SOURCES } from "../lib/types.ts";
-import { fetchSource } from "../lib/feeds.ts";
+import { fetchSource, enrichHuggingFace } from "../lib/feeds.ts";
 const site = process.env.SITE_URL;
 const key = process.env.PUBLIC_SYNC_KEY;
 if (!site || !key)
@@ -13,6 +13,7 @@ let success = 0;
 for (const source of SOURCES) {
   try {
     const items = await fetchSource(source);
+    if (source.id === "huggingface") await enrichHuggingFace(items);
     const r = await fetch(origin + "/api/source-sync", {
       method: "POST",
       headers: {

@@ -3,13 +3,16 @@
 ## Data flow
 
 ```
-Fixed public RSS / Luma pages → refresh lease → shared public items
+Fixed public RSS → refresh lease → shared public items
+Public Luma / RSS → GitHub collector → authenticated source-sync → public items
 Chrome companion / agent POST → scoped key → private owner items
 Public + private items → topic/keyword ranking → daily selection
 Selection → website / Markdown / calendar / caller-scoped MCP tools
 ```
 
 D1 holds `items`, `preferences`, `feedback`, `tokens`, `source_runs`, `imports`, and `briefs`. Every private read/write derives its owner from the trusted Sites identity header or a verified scoped token. Body/query input cannot choose an owner. Tokens are SHA-256 hashes of 256-bit random values, not plaintext. Revocation deletes the hash immediately. Server-side settings and key-management mutations require same-origin browser requests and signed-in Sites identity.
+
+The GitHub collector uses an isolated server-only key and validates source IDs against the fixed catalog. It cannot read private records. It fetches public Luma pages outside the Workers runtime because Luma limits Worker-origin requests. Hugging Face pages may supply short article excerpts when RSS has titles only. Hacker News search is a fallback when HNRSS is unavailable.
 
 Public refresh accepts no user-provided URL and only reads the fixed catalog. It takes an atomic per-source lease before network requests, including failed requests. Source errors preserve old rows and last successful timestamps. Fetches use timeouts and HTTPS. Imported source URLs are never fetched. HTML is stripped and client rendering escapes text. Calendar export escapes newlines and folds UTF-8 lines.
 

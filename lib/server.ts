@@ -158,7 +158,7 @@ async function ownerFor(req: Request, scope?: string): Promise<string> {
 async function putItems(items: Item[]) {
   if (!items.length) return;
   const q =
-    "INSERT INTO items (id,owner,source_id,kind,title,url,summary,author,published_at,fetched_at,start_at,end_at,location,image,extra) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(owner,id) DO UPDATE SET title=excluded.title,summary=excluded.summary,fetched_at=excluded.fetched_at,start_at=excluded.start_at,end_at=excluded.end_at,location=excluded.location,image=excluded.image,extra=excluded.extra";
+    "INSERT INTO items (id,owner,source_id,kind,title,url,summary,author,published_at,fetched_at,start_at,end_at,location,image,extra) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(owner,id) DO UPDATE SET title=excluded.title,summary=CASE WHEN excluded.summary='' THEN items.summary ELSE excluded.summary END,fetched_at=excluded.fetched_at,start_at=excluded.start_at,end_at=excluded.end_at,location=excluded.location,image=excluded.image,extra=excluded.extra";
   for (let i = 0; i < items.length; i += 30)
     await db().batch(
       items
@@ -344,7 +344,7 @@ async function ingest(owner: string, value: unknown) {
   for (const i of data.items) {
     if (i.kind === "event" && !i.start_at)
       throw new HttpError(400, "Events need a start_at date.");
-    if (i.end_at && i.start_at && i.end_at < i.start_at)
+    if (i.end_at && i.start_at && Date.parse(i.end_at) < Date.parse(i.start_at))
       throw new HttpError(400, "Event end must follow its start.");
   }
   const records = await Promise.all(
@@ -796,6 +796,9 @@ const mcpTools = [
   },
 ];
 export async function handleMcp(req: Request): Promise<Response> {
+  const origin = req.headers.get("origin");
+  if (origin && origin !== new URL(req.url).origin)
+    return json({ error: "Cross-origin browser calls are not allowed." }, 403);
   let id: unknown = null;
   try {
     const b = await body(req);

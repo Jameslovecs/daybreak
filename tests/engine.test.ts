@@ -8,7 +8,7 @@ import {
   safeUrl,
   canonicalUrl,
 } from "../lib/engine.ts";
-import { parseRss, parseLuma, makeItem } from "../lib/feeds.ts";
+import { parseRss, parseLuma, blogExcerpt, makeItem } from "../lib/feeds.ts";
 import { DEFAULTS, SOURCES } from "../lib/types.ts";
 const at = Date.parse("2026-12-10T12:00:00Z");
 const make = async (o = {}) =>
@@ -143,4 +143,11 @@ test("links cannot execute script or embed credentials", () => {
     "https://example.com/a",
   );
   assert.equal(plain("<script>bad()</script><b>Good</b>"), "Good");
+});
+
+test("blog excerpts are source paragraphs, not navigation or script", () => {
+  const html =
+    '<p>Navigation paragraph that should be ignored even if it is sufficiently long to qualify.</p><div class="blog-content"><p>This is the actual article introduction about an AI agent. It contains useful source context.</p><script>bad()</script></div>';
+  assert.match(blogExcerpt(html), /actual article/);
+  assert.ok(!blogExcerpt(html).includes("Navigation"));
 });

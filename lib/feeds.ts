@@ -155,6 +155,91 @@ export async function parseLuma(html: string, source: Source): Promise<Item[]> {
   ).filter((x): x is Item => !!x);
 }
 export async function fetchSource(source: Source): Promise<Item[]> {
+  if (source.id === "hn") {
+    try {
+      return await fetchRssOrLuma(source);
+    } catch {
+      const endpoint =
+        "https://hn.algolia.com/api/v1/search_by_date?query=AI&tags=story&hitsPerPage=40";
+      const response = await fetch(endpoint, {
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok)
+        throw new Error(
+          `Hacker News RSS and search are unavailable (HTTP ${response.status}). Previous results are kept.`,
+        );
+      const data = (await response.json()) as { hits: any[] };
+      if (!Array.isArray(data.hits) || !data.hits.length)
+        throw new Error("Hacker News search returned no stories.");
+      return Promise.all(
+        data.hits
+          .filter((h) => h.title)
+          .slice(0, 40)
+          .map((h) =>
+            makeItem({
+              source_id: source.id,
+              title: plain(h.title, 300),
+              url:
+                safeUrl(h.url) ||
+                `https://news.ycombinator.com/item?id=${encodeURIComponent(h.objectID)}`,
+              summary:
+                plain(h.story_text || "", 650) ||
+                "A conversation from Hacker News. Open the original for the full story and context.",
+              author: plain(h.author, 100),
+              published_at: new Date(h.created_at).toISOString(),
+              extra: JSON.stringify({
+                provenance: "public-search",
+                sourceUrl: endpoint,
+                comments: `https://news.ycombinator.com/item?id=${encodeURIComponent(h.objectID)}`,
+              }),
+            }),
+          ),
+      );
+    }
+  }
+  return fetchRssOrLuma(source);
+}
+export function blogExcerpt(html: string): string {
+  const start = html.indexOf("blog-content");
+  if (start < 0) return "";
+  const paragraphs = [
+    ...html.slice(start).matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi),
+  ]
+    .map((m) => plain(m[1], 800))
+    .filter((p) => p.length > 70);
+  const text = paragraphs.slice(0, 2).join(" ");
+  if (text.length <= 420) return text;
+  return text.slice(0, 420).replace(/\s+\S*$/, "") + "…";
+}
+export async function enrichHuggingFace(items: Item[]): Promise<void> {
+  const pending = items
+    .filter(
+      (i) =>
+        !i.summary &&
+        new URL(i.url).hostname === "huggingface.co" &&
+        new URL(i.url).pathname.startsWith("/blog/"),
+    )
+    .slice(0, 36);
+  for (let n = 0; n < pending.length; n += 2) {
+    await Promise.all(
+      pending.slice(n, n + 2).map(async (item) => {
+        try {
+          const r = await fetch(item.url, {
+            redirect: "manual",
+            signal: AbortSignal.timeout(8000),
+          });
+          if (!r.ok) return;
+          const html = await r.text();
+          if (html.length > 2000000) return;
+          item.summary = blogExcerpt(html);
+        } catch {
+          /* Feed item remains usable; no invented excerpt. */
+        }
+      }),
+    );
+  }
+}
+async function fetchRssOrLuma(source: Source): Promise<Item[]> {
   const response = await fetch(source.url, {
     headers: {
       "User-Agent":

@@ -75,7 +75,7 @@ Use `?format=markdown` for a text brief or `?format=ics` for upcoming matched ev
 
 ## What runs unattended
 
-- The repository's public GitHub Actions workflow refreshes the **fixed public source catalog** four times daily. It cannot access private accounts. A workflow dispatch can verify an unattended run immediately.
+- The repository's public GitHub Actions workflow refreshes the **fixed public source catalog** five times daily. A server-only collector key protects delivery to `/api/source-sync`; it cannot read private data or access private accounts. The extra 14:17/15:17 UTC runs keep the Bay Area morning covered across daylight saving time. GitHub schedules can be delayed and require an active enabled workflow. A workflow dispatch can verify an unattended run immediately.
 - The optional Chrome companion syncs while the browser is available, after the user enables it.
 - Dot delivery requires connecting the personal plugin and setting a Dot schedule. No email service or billing is enabled.
 

@@ -1,7 +1,7 @@
 name: Refresh public sources
 on:
   schedule:
-    - cron: "17 0,6,12,15 * * *"
+    - cron: "17 0,6,12,14,15 * * *"
   workflow_dispatch:
 permissions:
   contents: read

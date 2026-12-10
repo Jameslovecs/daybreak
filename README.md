@@ -15,7 +15,7 @@ English by default, Chinese interface option. No subscription, API key, or sign-
 - Daybreak MCP tools for the site owner's ChatGPT/Dot plugin; authenticated JSON/Markdown/ICS brief APIs for other clients.
 - Saves, read/hide feedback, brief history, Markdown and calendar export, full workspace export/deletion.
 - Responsive reading UI, keyboard-accessible dialogs, English/Chinese interface.
-- Automatic public-source refresh via a free public GitHub Actions workflow.
+- Automatic public-source refresh five times daily via a free public GitHub Actions workflow.
 
 ## Run locally
 
@@ -42,6 +42,8 @@ DAYBREAK_TEST_ORIGIN=http://127.0.0.1:5173 node tests/api-integration.mjs
 This repository is deployed through the OpenAI Sites workflow. `.openai/hosting.json` binds a D1 database and declares the Site MCP capability. `npm run build` emits `dist/server/index.js`, static assets, the hosting manifest, and SQL migrations. Sites applies schema migrations and owns identity header validation. Do not expose this Worker directly on a host that trusts caller-supplied identity headers.
 
 To deploy a separate copy, register your own Site, replace `project_id`, and publish through Sites. Alternatively, adapting to a different host requires implementing trusted authentication before exposing private endpoints. Never treat local auth simulation as production authentication.
+
+Set a random `PUBLIC_SYNC_KEY` in both the Sites server secrets and the GitHub repository Actions secrets. The same key authorizes only the fixed public-source ingestion endpoint. Never put it in source, browser code, or a workflow file.
 
 GitHub Actions only refreshes public data; it does **not** deploy source changes. Update its `SITE_URL` when deploying a separate copy. Public repositories use GitHub-hosted runner free usage. The application has no paid-model integration and stores no provider API keys.
 
