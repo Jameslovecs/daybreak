@@ -5,15 +5,24 @@ Verified on 2026-12-10. This file distinguishes completed checks from connection
 ## Completed
 
 - TypeScript typecheck and production build.
-- 15 automated tests: ranking/filtering/deduplication, category/source diversity, RSS parsing, Luma public-address handling, safe links, ICS escaping/folding, companion scheduling, cleanup, failure state, and secure transport.
+- 17 automated tests: ranking/filtering/deduplication, category/source diversity, RSS parsing, Luma public-address handling, safe links, ICS escaping/folding, companion scheduling, cleanup, failure state, and secure transport.
 - 30 local API integration checks: database, anonymous access, spoofed-header rejection, authentication, token scope separation, private ingestion, duplicate updates, anonymous isolation, unsafe input rejection, saves, same-origin checks, snapshots, revocation, export, and deletion.
 - Browser UI: live public content, saved-item workflow, English/Chinese navigation and settings.
 - First public deployment succeeded; anonymous health and workspace endpoints responded successfully.
 - Live public RSS worked in production. Luma cloud requests returned HTTP 429, so a protected GitHub Actions collector was added instead of concealing the failure.
 
-## Final release verification
+## Online verification
 
-See the final GitHub commits and Actions runs for the collector, CI, and final deployment results.
+- Anonymous public workspace: HTTP 200, no authenticated user, no private items, private/no-store cache policy.
+- Private brief and key-list endpoints: HTTP 401 without authentication; a spoofed identity header does not grant access.
+- Native `/mcp` is protected by Sites authentication; unauthenticated calls are rejected.
+- Production sign-in reaches the official OpenAI sign-in page for Daybreak. An authenticated production browser session was not supplied, so the private browser flow was verified locally rather than claimed as a completed user login.
+- [Public collector run](https://github.com/Jameslovecs/daybreak/actions/runs/48629683831) succeeded: HN 40 items, Hugging Face 60, and all four Luma calendars 20 each. The live database returned 188 distinct retained items after deduplication, including 36 actual Hugging Face excerpts.
+- [GitHub CI](https://github.com/Jameslovecs/daybreak/actions/runs/48629683199) passed typecheck, tests, and production build.
+- Public browser QA at desktop and 390 × 844: navigation, save/readback, Chinese switching, no horizontal page overflow. Sidebar accessibility and short-height scrolling were corrected.
+- A personal ChatGPT morning briefing task was saved, enabled, daily at 08:00 America/Los_Angeles; first scheduled run is December 11, 2026. It reads verified public data and includes private agent findings only if the connected tool is available. The future scheduled delivery has not yet occurred.
+
+The collector key is stored only in Sites runtime secrets and GitHub Actions secrets. Tracked files were scanned for credential patterns before publication.
 
 ## Not represented as tested
 

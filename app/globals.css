@@ -1952,3 +1952,12 @@ select {
     font-size: 32px;
   }
 }
+
+@media (max-width: 720px) {
+  .sidebar {
+    visibility: hidden;
+  }
+  .sidebar.mobile-open {
+    visibility: visible;
+  }
+}

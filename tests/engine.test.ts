@@ -151,3 +151,31 @@ test("blog excerpts are source paragraphs, not navigation or script", () => {
   assert.match(blogExcerpt(html), /actual article/);
   assert.ok(!blogExcerpt(html).includes("Navigation"));
 });
+
+test("personal posts and reading survive a calendar-heavy brief", async () => {
+  const events = await Promise.all(
+    Array.from({ length: 12 }, (_, n) =>
+      make({
+        url: "https://example.com/event" + n,
+        kind: "event",
+        source_id: n % 2 ? "luma-sf" : "luma-bond",
+        score: 100 - n,
+      }),
+    ),
+  );
+  const post = await make({
+    url: "https://example.com/post",
+    kind: "post",
+    source_id: "agent:X",
+    score: 12,
+  });
+  const article = await make({
+    url: "https://example.com/article",
+    kind: "article",
+    score: 15,
+  });
+  const result = selectBrief([...events, article, post], 8);
+  assert.ok(result.some((i) => i.kind === "post"));
+  assert.ok(result.some((i) => i.kind === "article"));
+  assert.equal(result.length, 8);
+});

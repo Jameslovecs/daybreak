@@ -636,7 +636,7 @@ export default function Daybreak() {
           aria-label="Close navigation"
         />
       )}
-      <div className="main-shell">
+      <div className="main-shell" inert={menu || undefined}>
         <header className="topbar">
           <button
             className="icon-button mobile-toggle"
@@ -975,7 +975,10 @@ export default function Daybreak() {
                           onClick={() =>
                             download(
                               "daybreak-brief.md",
-                              markdown(brief, dateText),
+                              markdown(
+                                archive?.items || brief,
+                                archive?.day || dateText,
+                              ),
                               "text/markdown",
                             )
                           }
@@ -983,7 +986,16 @@ export default function Daybreak() {
                           <Download size={16} />
                           {t("Download brief", "下载简报")}
                         </button>
-                        <button onClick={() => copy(markdown(brief, dateText))}>
+                        <button
+                          onClick={() =>
+                            copy(
+                              markdown(
+                                archive?.items || brief,
+                                archive?.day || dateText,
+                              ),
+                            )
+                          }
+                        >
                           <Copy size={16} />
                           {t("Copy for your agent", "复制给智能体")}
                         </button>

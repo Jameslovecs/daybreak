@@ -8,7 +8,7 @@ English by default, Chinese interface option. No subscription, API key, or sign-
 
 ## What works
 
-- Live Hacker News and Hugging Face feeds, plus Luma calendars for SF, Bond AI Bay Area, New York, and London.
+- Live Hacker News (with search fallback) and Hugging Face feeds, plus Luma calendars for SF, Bond AI Bay Area, New York, and London.
 - Explainable topic/keyword ranking, canonical-URL deduplication, muted keywords, source filters, source health, and upcoming-event filtering.
 - Private agent ingestion, per-user data isolation, separate expiring ingest/read keys with revocation, import logs, and JSON imports.
 - Chrome companion: read-only X Following and public Luma calendar extraction, manual sync and opt-in daily local schedule.
