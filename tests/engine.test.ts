@@ -7,6 +7,7 @@ import {
   plain,
   safeUrl,
   canonicalUrl,
+  topicMatches,
 } from "../lib/engine.ts";
 import { parseRss, parseLuma, blogExcerpt, makeItem } from "../lib/feeds.ts";
 import { DEFAULTS, SOURCES } from "../lib/types.ts";
@@ -56,6 +57,21 @@ test("past events and unrelated city events do not enter brief", async () => {
       start_at: "2026-12-15T10:00:00Z",
     });
   assert.equal(rank([past, unrelated], DEFAULTS, new Set(), at).length, 0);
+});
+test("a generic community event is not evidence of an open-source interest", async () => {
+  const unrelated = await make({
+    kind: "event",
+    url: "https://example.com/community-event",
+    title: "Community gathering and remembrance",
+    author: "Community",
+    location: "San Francisco",
+    start_at: "2026-12-15T10:00:00Z",
+  });
+  const profile = {events: 1, signals: 1, topics: [{name: "Open source", weight: 10, examples: []}], cities: [{name: "sf", weight: 10}], updated_at: null, explanation: ""};
+  assert.equal(rank([unrelated], {...DEFAULTS, topics: ["Open source"]}, new Set(), at, profile).length, 0);
+  assert.deepEqual(topicMatches("Running production with agents"), ["AI agents"]);
+  assert.ok(topicMatches("Open-source developer community").includes("Open source"));
+  assert.ok(topicMatches("Product designers and creative interfaces").includes("Design"));
 });
 test("private agent items are not filtered out by public source selection", async () => {
   const item = await makeItem(

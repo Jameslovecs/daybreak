@@ -5,7 +5,7 @@ Verified on 2026-12-10. This file distinguishes completed checks from connection
 ## Completed
 
 - TypeScript typecheck and production build.
-- 25 automated tests: ranking/filtering/deduplication, category/source diversity, RSS parsing, Luma public-address handling, safe links, ICS escaping/folding, companion behavior, learning weights and opt-out, tracking-link removal, Luma read-only enforcement, OAuth state rejection, and UTC evidence normalization.
+- 26 automated tests: ranking/filtering/deduplication, category/source diversity, RSS parsing, Luma public-address handling, safe links, ICS escaping/folding, companion behavior, learning weights and opt-out, tracking-link removal, Luma read-only enforcement, OAuth state rejection, UTC evidence normalization, and rejecting generic community events falsely matched as open source.
 - 50 local API integration checks: original authentication/scope/isolation tests plus private event history, cancellation precedence across timezone offsets, collection retry receipts, disconnected Luma errors, agent consumption receipts distinct from delivery, generic MCP submission, key creation scope enforcement, scoped tool discovery and preventing brief keys from gaining Luma account access.
 - Browser UI: live public content, saved-item workflow, English/Chinese navigation and settings.
 - First public deployment succeeded; anonymous health and workspace endpoints responded successfully.

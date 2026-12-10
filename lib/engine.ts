@@ -9,9 +9,9 @@ const patterns: Record<string, RegExp> = {
   Research:
     /research|paper|benchmark|training|inference|\bllm\b|model|研究|模型/i,
   "Developer tools":
-    /developer|coding|code|\bapi\b|\bsdk\b|database|engineering|github|开发|编程/i,
-  Design: /design|creative|ux\b|interface|product|设计|产品/i,
-  "Open source": /open.source|open.weight|hugging|github|community|开源/i,
+    /\bdevelopers?\b|\bcoding\b|\bcode\b|\bapi\b|\bsdk\b|\bdatabases?\b|\bengineering\b|\bgithub\b|开发|编程/i,
+  Design: /\bdesign(?:er)?s?\b|\bcreatives?\b|\bux\b|\binterfaces?\b|\bproducts?\b|设计|产品/i,
+  "Open source": /\bopen[\s-](?:source|weights?)\b|\bhugging\s?face\b|\bgithub\b|开源/i,
 };
 export function plain(input: unknown, max = 2000): string {
   return String(input ?? "")
