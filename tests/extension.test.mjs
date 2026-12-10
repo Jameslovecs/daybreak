@@ -70,6 +70,13 @@ test("companion refuses X when Following tab cannot be verified and closes its t
   const s = sandbox();
   await assert.rejects(s.run("readX()"), /Following tab not found/);
   assert.deepEqual(s.calls.closed, [7]);
+  let step = 0;
+  const wrongTab = sandbox({
+    execute: async () => [{ result: ++step === 1 }],
+  });
+  await assert.rejects(wrongTab.run("readX()"), /did not switch to Following/);
+  assert.deepEqual(wrongTab.calls.closed, [7]);
+  assert.equal(wrongTab.calls.sent.length, 0);
 });
 test("companion refuses non-Luma calendar URLs", async () => {
   const s = sandbox();

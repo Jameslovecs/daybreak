@@ -83,6 +83,17 @@ async function readX() {
         "Following tab not found. Sign in to X in Chrome and resolve any verification screen.",
       );
     await sleep(2500);
+    const verified = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => {
+        const active = document.querySelector('[role="tab"][aria-selected="true"]');
+        return !!active && /^(Following|正在关注|已关注|关注中|フォロー中)$/i.test(
+          active.textContent.trim(),
+        );
+      },
+    });
+    if (!verified[0]?.result)
+      throw new Error("X did not switch to Following. No posts were collected.");
     const items = new Map();
     for (let pass = 0; pass < 6; pass++) {
       const result = await chrome.scripting.executeScript({
