@@ -1,0 +1,29 @@
+name: Refresh public sources
+on:
+  schedule:
+    - cron: '17 0,6,12,15 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Refresh the fixed public source catalog
+        env:
+          SITE_URL: https://daybreak-brief.jamesbonds520.chatgpt.site
+        run: |
+          curl --fail-with-body --show-error --silent --max-time 110 \
+            -X POST "$SITE_URL/api/refresh" \
+            -H 'Content-Type: application/json' -d '{}' > result.json
+          python3 - <<'PY'
+          import json
+          data = json.load(open('result.json'))
+          for source in data.get('sources', []):
+              print(source['id'], source['status'], source.get('count', ''), source.get('error', ''))
+          if not data.get('sources'):
+              raise SystemExit('No refresh results returned')
+          if all(s['status'] == 'error' for s in data['sources']):
+              raise SystemExit('All sources failed')
+          PY
