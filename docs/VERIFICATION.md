@@ -16,9 +16,11 @@ Verified on 2026-12-10. This file distinguishes completed checks from connection
 - Anonymous public workspace: HTTP 200, no authenticated user, no private items, private/no-store cache policy.
 - Private brief and key-list endpoints: HTTP 401 without authentication; a spoofed identity header does not grant access.
 - Native `/mcp` is protected by Sites authentication; unauthenticated calls are rejected.
+- The live native tools were called through the connected Daybreak plugin: read the authenticated user's brief, submitted one real research article to that user's private inbox, read it back in the ranked brief, and saved the daily edition. This verifies the cross-agent write/read path with actual Sites identity.
+- After that private submission, an anonymous request still returned zero private items and zero imports; private brief and key-list endpoints remained HTTP 401.
 - Production sign-in reaches the official OpenAI sign-in page for Daybreak. An authenticated production browser session was not supplied, so the private browser flow was verified locally rather than claimed as a completed user login.
 - [Public collector run](https://github.com/Jameslovecs/daybreak/actions/runs/48629683831) succeeded: HN 40 items, Hugging Face 60, and all four Luma calendars 20 each. The live database returned 188 distinct retained items after deduplication, including 36 actual Hugging Face excerpts.
-- [GitHub CI](https://github.com/Jameslovecs/daybreak/actions/runs/48629683199) passed typecheck, tests, and production build.
+- [GitHub CI](https://github.com/Jameslovecs/daybreak/actions/runs/48630623399) passed typecheck, tests, and production build.
 - Public browser QA at desktop and 390 × 844: navigation, save/readback, Chinese switching, no horizontal page overflow. Sidebar accessibility and short-height scrolling were corrected.
 - A personal ChatGPT morning briefing task was saved, enabled, daily at 08:00 America/Los_Angeles; first scheduled run is December 11, 2026. It reads verified public data and includes private agent findings only if the connected tool is available. The future scheduled delivery has not yet occurred.
 

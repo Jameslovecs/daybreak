@@ -22,10 +22,17 @@ export function plain(input: unknown, max = 2000): string {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const codepoint = Number.parseInt(hex, 16);
+      return codepoint <= 0x10ffff ? String.fromCodePoint(codepoint) : "";
+    })
     .replace(/&#(\d+);/g, (_, n) =>
       Number(n) <= 0x10ffff ? String.fromCodePoint(Number(n)) : "",
     )
     .replace(/&nbsp;/g, " ")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max);

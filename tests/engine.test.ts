@@ -143,6 +143,15 @@ test("links cannot execute script or embed credentials", () => {
     "https://example.com/a",
   );
   assert.equal(plain("<script>bad()</script><b>Good</b>"), "Good");
+  assert.equal(
+    plain("We&#x27;ve decoded &#X1F305; correctly."),
+    "We've decoded 🌅 correctly.",
+  );
+  assert.equal(
+    plain("&lt;script&gt;bad()&lt;/script&gt;&lt;b&gt;Good&lt;/b&gt;"),
+    "Good",
+  );
+  assert.equal(plain("&#x110000;&#99999999;Safe"), "Safe");
 });
 
 test("blog excerpts are source paragraphs, not navigation or script", () => {
